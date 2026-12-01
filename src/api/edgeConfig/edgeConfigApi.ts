@@ -384,7 +384,7 @@ const testDeviceConfig = async (): Promise<{ valid: boolean; message: string }> 
   return data;
 };
 
-const getDeviceCreationReadiness = async (): Promise<{ ready: boolean; missing: string[] }> => {
+const getDeviceCreationReadiness = async (): Promise<{ ready: boolean; missing: string[]; tpm_available: boolean }> => {
   const { data } = await edgeConfigApiInstance.get('/platform/device-creation-readiness');
   return data;
 };

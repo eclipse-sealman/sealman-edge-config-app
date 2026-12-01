@@ -12,6 +12,8 @@ export interface PendingSection {
   error?: string | null;
   /** Lower numbers are saved first. */
   order?: number;
+  /** Shown in the save confirmation, e.g. what a destructive change can cause. */
+  warning?: string;
   save: () => Promise<unknown>;
 }
 
@@ -22,15 +24,15 @@ export const PendingSectionsContext = createContext<Record<string, PendingSectio
 export function usePendingChanges(id: string, section: PendingSection) {
   const register = useContext(PendingRegisterContext);
   const saveRef = useRef(section.save);
-  const { label, dirty, error, order } = section;
+  const { label, dirty, error, order, warning } = section;
 
   useEffect(() => {
     saveRef.current = section.save;
   });
 
   useEffect(() => {
-    register?.(id, { label, dirty, error, order, save: () => saveRef.current() });
-  }, [register, id, label, dirty, error, order]);
+    register?.(id, { label, dirty, error, order, warning, save: () => saveRef.current() });
+  }, [register, id, label, dirty, error, order, warning]);
 
   useEffect(() => () => register?.(id, null), [register, id]);
 }
