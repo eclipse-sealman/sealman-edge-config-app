@@ -41,6 +41,7 @@ export default function DeviceManageDialog({ canCreate }: { canCreate: boolean }
   // Only block when readiness could be read; a failed read must not hide the form (the API still enforces it).
   const missingSettings = readinessQuery.isSuccess ? readinessQuery.data.missing : [];
   const platformIncomplete = readinessQuery.isSuccess && !readinessQuery.data.ready;
+  const tpmUnavailable = readinessQuery.isSuccess && !readinessQuery.data.tpm_available;
 
   const deviceTypes = deviceTypesQuery.data ?? [];
   const selectedType = deviceTypes.find((t) => t.type_id === typeId);
@@ -129,9 +130,14 @@ export default function DeviceManageDialog({ canCreate }: { canCreate: boolean }
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="sas">sas</SelectItem>
-                  <SelectItem value="tpm">tpm</SelectItem>
+                  <SelectItem value="tpm" disabled={tpmUnavailable}>tpm</SelectItem>
                 </SelectContent>
               </Select>
+              {tpmUnavailable && (
+                <p className="text-xs text-muted-foreground">
+                  TPM needs DPS support and a DPS ID scope under Settings &gt; Devices &gt; Azure IoT Edge. Until then, only sas is available.
+                </p>
+              )}
             </div>
             {authType === "tpm" && (
               <div className="space-y-1.5">

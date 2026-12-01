@@ -1,3 +1,4 @@
+import { useState } from "react";
 import PresetTemplateVariablesSettings from "./PresetTemplateVariablesSettings";
 import AzureIotEdgeSwitch from "./AzureIotEdgeSwitch";
 import BaseDeploymentSection from "./BaseDeploymentSection";
@@ -19,7 +20,14 @@ function IotHubInfo() {
 }
 
 export default function AzureIotEdgeSettings() {
-  const enabled = usePlatformFunctions().data?.azure_iot_edge_enabled ?? true;
+  const functions = usePlatformFunctions().data;
+  const saved = functions?.azure_iot_edge_enabled ?? true;
+  const dpsSaved = functions?.azure_dps_enabled ?? true;
+  // Unsaved switch positions; the options below follow them right away.
+  const [draft, setDraft] = useState<boolean | null>(null);
+  const [dpsDraft, setDpsDraft] = useState<boolean | null>(null);
+  const enabled = draft ?? saved;
+  const dpsEnabled = dpsDraft ?? dpsSaved;
 
   return (
     <PresetTemplateVariablesSettings
@@ -28,10 +36,19 @@ export default function AzureIotEdgeSettings() {
       header={
         <>
           <IotHubInfo />
-          <AzureIotEdgeSwitch />
+          <AzureIotEdgeSwitch
+            checked={enabled}
+            onChange={setDraft}
+            dpsChecked={dpsEnabled}
+            onDpsChange={setDpsDraft}
+            onSaved={() => {
+              setDraft(null);
+              setDpsDraft(null);
+            }}
+          />
         </>
       }
-      // Values already set on devices stay untouched; they are just not rendered while disabled.
+      // Values already set on devices stay untouched until Save; disabling and saving removes them.
       sections={
         enabled
           ? [
@@ -47,8 +64,8 @@ export default function AzureIotEdgeSettings() {
               },
               {
                 title: "IoT Edge DPS Provisioning",
-                description: "ID scope of the Azure Device Provisioning Service used by devices with TPM (DPS) provisioning.",
-                variables: IOTEDGE_PROVISIONING_VARIABLES,
+                description: "ID scope of the Azure Device Provisioning Service used by devices with TPM (DPS) provisioning. Required while DPS provisioning is supported.",
+                variables: IOTEDGE_PROVISIONING_VARIABLES.map((variable) => ({ ...variable, required: dpsEnabled })),
               },
             ]
           : []

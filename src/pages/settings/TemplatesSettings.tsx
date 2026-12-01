@@ -12,7 +12,7 @@ import { CHANGED_INPUT, usePendingChanges } from "./pendingChanges";
 
 const CHANGED_ROW = "bg-yellow-50 hover:bg-yellow-50";
 
-export type PresetTemplateVariable = { name: string; defaultValue: string; deleteWarning?: string; placeholder?: string; type?: "boolean"; plainText?: boolean };
+export type PresetTemplateVariable = { name: string; defaultValue: string; deleteWarning?: string; placeholder?: string; type?: "boolean"; plainText?: boolean; required?: boolean };
 
 export const IOTEDGE_REGISTRY_VARIABLES: PresetTemplateVariable[] = [
   { name: "iotedge_registry_url", defaultValue: "docker.io" },
@@ -64,6 +64,7 @@ export function TemplateVariableRow({
   saving,
   placeholder,
   plainText,
+  deleteLabel,
 }: {
   name: string;
   value: string;
@@ -73,6 +74,7 @@ export function TemplateVariableRow({
   saving: boolean;
   placeholder?: string;
   plainText?: boolean;
+  deleteLabel?: string;
 }) {
   return (
     <tr className={cn("bg-background hover:bg-muted/40 transition-colors border-b last:border-b-0", changed && CHANGED_ROW)}>
@@ -93,7 +95,7 @@ export function TemplateVariableRow({
           onClick={() => onDelete(name)}
           disabled={saving}
           className="text-muted-foreground hover:text-destructive"
-          title={`Delete ${name}`}
+          title={deleteLabel ?? `Delete ${name}`}
         >
           <TrashIcon />
         </Button>
@@ -140,32 +142,44 @@ export function DeviceTemplateVariablesSection() {
   const [newValue, setNewValue] = useState("");
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [added, setAdded] = useState<{ name: string; value: string }[]>([]);
+  // Deleted rows stay hidden until Save removes them from all devices.
+  const [removed, setRemoved] = useState<string[]>([]);
 
   const variables = variablesQuery.data ?? {};
-  const changedNames = Object.keys(edits).filter((name) => name in variables && edits[name] !== variables[name]);
+  const changedNames = Object.keys(edits).filter(
+    (name) => name in variables && !removed.includes(name) && edits[name] !== variables[name]
+  );
 
   usePendingChanges("custom-template-variables", {
     label: "Custom template variables",
-    dirty: changedNames.length > 0 || added.length > 0,
+    dirty: changedNames.length > 0 || added.length > 0 || removed.length > 0,
     save: async () => {
+      for (const name of removed) await deleteVariableMutation.mutateAsync(name);
       for (const name of changedNames) await setVariableMutation.mutateAsync({ name, value: edits[name] });
       for (const { name, value } of added) await setVariableMutation.mutateAsync({ name, value });
       setEdits({});
       setAdded([]);
+      setRemoved([]);
     },
   });
 
   const handleDelete = (name: string) => {
     setEdits((previous) => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== name)));
-    deleteVariableMutation.mutate(name, {
-      onError: () => toast.error(`Could not delete "${name}"`),
-    });
+    setRemoved((previous) => [...previous, name]);
   };
 
   const handleAdd = () => {
     const name = newName.trim();
     if (!name) return;
     if (name in variables || added.some((variable) => variable.name === name)) {
+      if (removed.includes(name)) {
+        // Re-adding a deleted name just overwrites the saved value on Save.
+        setRemoved(removed.filter((n) => n !== name));
+        setEdits({ ...edits, [name]: newValue });
+        setNewName("");
+        setNewValue("");
+        return;
+      }
       toast.error(`"${name}" already exists`);
       return;
     }
@@ -200,7 +214,7 @@ export function DeviceTemplateVariablesSection() {
           </thead>
           <tbody>
             {Object.entries(variables)
-              .filter(([name]) => !PRESET_VARIABLE_NAMES.includes(name))
+              .filter(([name]) => !PRESET_VARIABLE_NAMES.includes(name) && !removed.includes(name))
               .map(([name, value]) => (
               <TemplateVariableRow
                 key={name}
