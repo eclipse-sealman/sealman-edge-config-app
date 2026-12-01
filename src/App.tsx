@@ -25,6 +25,7 @@ import PlatformFunctionsSettings from "./pages/settings/PlatformFunctionsSetting
 import DevicesSettings from "./pages/settings/DevicesSettings";
 import PresetTemplateVariablesSettings from "./pages/settings/PresetTemplateVariablesSettings";
 import AzureIotEdgeSettings from "./pages/settings/AzureIotEdgeSettings";
+import SemsComplianceSettings from "./pages/settings/SemsComplianceSettings";
 import { DeviceTemplateVariablesSection, SEALMAN_EMS_VARIABLES } from "./pages/settings/TemplatesSettings";
 import { ContainerRegistriesSection, StaticComposeDeploymentsSection } from "./pages/settings/SemsRegistriesAndCompose";
 import DeploymentsLayout from "./pages/deployments/DeploymentsLayout";
@@ -191,6 +192,7 @@ export default function App() {
                   </PresetTemplateVariablesSettings>
                 }
               />
+              <Route path="sems-compliance" element={<SemsComplianceSettings />} />
               </Route>
               <Route path="azure-iot-edge" element={<Navigate to="/settings/devices/azure-iot-edge" replace />} />
               <Route path="sealman-ems" element={<Navigate to="/settings/devices/sealman-ems" replace />} />

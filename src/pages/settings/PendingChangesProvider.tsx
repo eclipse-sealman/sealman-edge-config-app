@@ -34,6 +34,8 @@ function formatElapsed(ms: number) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
+const APPLY_ALL_LABEL = "Write all global variables to the devices";
+
 export function PendingChangesProvider({ children }: { children: ReactNode }) {
   const [sections, setSections] = useState<Record<string, PendingSection>>({});
 
@@ -93,12 +95,17 @@ export function SaveChangesButton() {
   };
 
   const saveAll = async () => {
+    // Unchanged variables are written as well, so every device ends up with the complete global config.
+    const steps = [
+      ...dirty.map((section) => ({ label: section.label, save: section.save })),
+      { label: APPLY_ALL_LABEL, save: edgeConfigApi.applyDeviceTemplateVariables },
+    ];
     const startedAt = Date.now();
     setNow(startedAt);
-    setRun({ labels: dirty.map((section) => section.label), completed: 0, startedAt, status: "running" });
+    setRun({ labels: steps.map((s) => s.label), completed: 0, startedAt, status: "running" });
     let current = "";
     try {
-      for (const [index, section] of dirty.entries()) {
+      for (const [index, section] of steps.entries()) {
         current = section.label;
         await section.save();
         setRun((previous) => previous && { ...previous, completed: index + 1 });
@@ -143,7 +150,7 @@ export function SaveChangesButton() {
             </AlertDialogTitle>
             <AlertDialogDescription>
               {run?.status === "done"
-                ? "All changes were saved and written to the devices in SEMS."
+                ? "All changes were saved and all global variables were written to the devices in SEMS that use the sealman-template."
                 : run?.status === "failed"
                   ? run.error
                   : "The settings are written to every device in SEMS. With many devices this can take several minutes. Please keep this page open."}
@@ -190,8 +197,10 @@ export function SaveChangesButton() {
           <AlertDialogHeader>
             <AlertDialogTitle>Apply these changes to the whole platform?</AlertDialogTitle>
             <AlertDialogDescription>
-              Global device settings are applied to all existing devices and to every device created afterwards. Wrong
-              values can cut devices off from SEMS or the IoT Hub, so that they no longer receive any configuration.
+              Global device settings are applied to all existing devices and to every device created afterwards. All
+              global variables, including unchanged ones, are written to every device that uses the sealman-template.
+              Wrong values can cut devices off from SEMS or the IoT Hub, so that they no longer receive any
+              configuration.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="text-sm">
@@ -210,6 +219,75 @@ export function SaveChangesButton() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={() => void saveAll()}>Yes, save changes</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
+/** Writes the stored global config to every sealman-template device again, after an explicit confirmation. */
+export function ReapplyConfigButton() {
+  const sections = useContext(PendingSectionsContext);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [running, setRunning] = useState(false);
+  const hasUnsaved = Object.values(sections).some((section) => section.dirty);
+
+  const checkThenConfirm = async () => {
+    setChecking(true);
+    try {
+      const result = await edgeConfigApi.testDeviceConfig();
+      if (!result.valid) {
+        toast.error(`Device config check failed: ${result.message}. Nothing was applied.`);
+        return;
+      }
+      setConfirmOpen(true);
+    } catch (error) {
+      toast.error(`Device config check failed: ${getErrorMessage(error)}. Nothing was applied.`);
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const reapply = async () => {
+    setRunning(true);
+    try {
+      const result = await edgeConfigApi.applyDeviceTemplateVariables();
+      toast.success(`${result.variables} global variables were written to ${result.devices} devices.`);
+    } catch (error) {
+      toast.error(`Re-applying the config failed: ${getErrorMessage(error)}`);
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  return (
+    <>
+      <Button variant="outline" onClick={() => void checkThenConfirm()} disabled={checking || running}>
+        {(checking || running) && <WaterLoader />}
+        {running ? "Re-applying..." : checking ? "Checking..." : "Re-apply current config"}
+      </Button>
+
+      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Re-apply the current config to all devices?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This is a platform-wide action. All saved global Azure IoT Edge and SEMS variables are written again to
+              every device in SEMS that uses the sealman-template, overwriting any value that was changed on a device
+              directly. Devices without the sealman-template are not touched. With many devices this can take several
+              minutes.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {hasUnsaved && (
+            <InlineAlert variant="warning">
+              There are unsaved changes on this page. They are not included; only the saved config is applied.
+            </InlineAlert>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void reapply()}>Yes, re-apply to all devices</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -384,6 +384,27 @@ const testDeviceConfig = async (): Promise<{ valid: boolean; message: string }> 
   return data;
 };
 
+const applyDeviceTemplateVariables = async (): Promise<{ devices: number; variables: number }> => {
+  const { data } = await edgeConfigApiInstance.post('/platform/device-template-variables/apply');
+  return data;
+};
+
+export interface SemsComplianceCounts {
+  total: number;
+  with_template: number;
+  without_template: number;
+}
+
+export interface SemsCompliance extends SemsComplianceCounts {
+  template_name: string;
+  device_types: (SemsComplianceCounts & { name: string })[];
+}
+
+const getSemsCompliance = async (): Promise<SemsCompliance> => {
+  const { data } = await edgeConfigApiInstance.get('/platform/sems-compliance');
+  return data;
+};
+
 const getDeviceCreationReadiness = async (): Promise<{ ready: boolean; missing: string[]; tpm_available: boolean }> => {
   const { data } = await edgeConfigApiInstance.get('/platform/device-creation-readiness');
   return data;
@@ -455,5 +476,7 @@ export const edgeConfigApi = {
   setDeviceTemplateVariable,
   deleteDeviceTemplateVariable,
   testDeviceConfig,
+  applyDeviceTemplateVariables,
+  getSemsCompliance,
   getDeviceCreationReadiness
 }
