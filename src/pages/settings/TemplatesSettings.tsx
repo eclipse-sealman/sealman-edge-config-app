@@ -39,6 +39,7 @@ export const SEALMAN_EMS_VARIABLES: PresetTemplateVariable[] = [
   { name: "sems_device_password", defaultValue: "123456", plainText: true },
   { name: "sems_polling_interval", defaultValue: "600" },
   { name: "sems_edgegatewayvcc", defaultValue: "false", type: "boolean" },
+  { name: "sems_skip_ssl_verification", defaultValue: "false", type: "boolean" },
   { name: "sems_certificate", defaultValue: "" },
 ];
 
