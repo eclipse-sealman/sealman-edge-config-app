@@ -3,11 +3,9 @@ import { usePermissions } from "@/features/authorization/permissions/use-permiss
 import { PERMISSION_KEYS } from "@/features/authorization/permissions/permission-keys";
 
 const SETTINGS_TABS = [
-  { label: "Seal-Agent", path: "seal-agent" },
-  { label: "Azure IoT Edge", path: "azure-iot-edge" },
-  { label: "SEALMAN EMS", path: "sealman-ems" },
-  { label: "Container Registries", path: "container-registries" },
-  { label: "Templates", path: "templates" },
+  { label: "Global Device Settings", path: "devices" },
+  { label: "UI-Styling", path: "appearance" },
+  { label: "Platform Functions", path: "platform-functions" },
 ];
 
 export default function SettingsLayout() {

@@ -345,6 +345,11 @@ const postInfluxBucketCreate = async (deviceId: string | undefined) => {
   return data;
 }
 
+const getDeviceManagementPermissions = async (signal?: AbortSignal): Promise<{ can_create: boolean; deletable_device_ids: string[] }> => {
+  const { data } = await edgeConfigApiInstance.get('/auth/permissions/device-management', { signal });
+  return data;
+}
+
 const getPermissions = async (deviceId: string | undefined, signal?: AbortSignal) => {
   const resourceType = deviceId ? "device" : "platform";
   const url = `/auth/permissions/${resourceType}`;
@@ -496,7 +501,7 @@ const createDevice = async (
     body.meta = meta;
   }
   if (registrationId) {
-    body.registration_id_generated = registrationId;
+    body.registrationId = registrationId;
   }
   const { data } = await edgeConfigApiInstance.put(`/devices/${deviceId}`, body);
   return data;
@@ -519,6 +524,37 @@ const setDeviceTemplateVariable = async (name: string, value: string): Promise<R
 
 const deleteDeviceTemplateVariable = async (name: string): Promise<void> => {
   await edgeConfigApiInstance.delete(`/platform/device-template-variables/${encodeURIComponent(name)}`);
+};
+
+const testDeviceConfig = async (): Promise<{ valid: boolean; message: string }> => {
+  const { data } = await edgeConfigApiInstance.post('/platform/test-device-config');
+  return data;
+};
+
+const applyDeviceTemplateVariables = async (): Promise<{ devices: number; variables: number }> => {
+  const { data } = await edgeConfigApiInstance.post('/platform/device-template-variables/apply');
+  return data;
+};
+
+export interface SemsComplianceCounts {
+  total: number;
+  with_template: number;
+  without_template: number;
+}
+
+export interface SemsCompliance extends SemsComplianceCounts {
+  template_name: string;
+  device_types: (SemsComplianceCounts & { name: string })[];
+}
+
+const getSemsCompliance = async (): Promise<SemsCompliance> => {
+  const { data } = await edgeConfigApiInstance.get('/platform/sems-compliance');
+  return data;
+};
+
+const getDeviceCreationReadiness = async (): Promise<{ ready: boolean; missing: string[]; tpm_available: boolean }> => {
+  const { data } = await edgeConfigApiInstance.get('/platform/device-creation-readiness');
+  return data;
 };
 
 
@@ -575,6 +611,7 @@ export const edgeConfigApi = {
   postInfluxBucketCreate,
   postWebFtpWriteFile,
   getPermissions,
+  getDeviceManagementPermissions,
   getRoles,
   getRoleDetails,
   deleteRole,
@@ -605,5 +642,9 @@ export const edgeConfigApi = {
   getDevicesWithMetaKey,
   getDeviceTemplateVariables,
   setDeviceTemplateVariable,
-  deleteDeviceTemplateVariable
+  deleteDeviceTemplateVariable,
+  testDeviceConfig,
+  applyDeviceTemplateVariables,
+  getSemsCompliance,
+  getDeviceCreationReadiness
 }

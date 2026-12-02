@@ -61,6 +61,24 @@ describe("ExtensionOutlet", () => {
     expect(await screen.findAllByText("panel body")).toHaveLength(2);
   });
 
+  it("field-row passes row props to the panel without a card", async () => {
+    contributionsMock.mockReturnValue({
+      contributions: [{ ...c, placement: "field-row" }],
+      isLoading: false,
+    });
+    const received: Array<Record<string, unknown>> = [];
+    loadMock.mockResolvedValue((props: Record<string, unknown>) => {
+      received.push(props);
+      return <div>row panel</div>;
+    });
+    const updateItem = vi.fn();
+    const extraProps = { fieldKey: "equipment", item: { identifier: "SEP-00412" }, updateItem };
+    setup({ placement: "field-row", extraProps });
+    expect(await screen.findByText("row panel")).toBeTruthy();
+    expect(received[0]).toMatchObject({ ...extraProps, context: { user: { id: "u", name: "n" } } });
+    expect(screen.queryByRole("heading", { name: "Acme" })).toBeNull();
+  });
+
   it("keeps the panel mounted when the context changes", async () => {
     let mounts = 0;
     const MountCounting = ({ context }: PanelProps<unknown>) => {
@@ -95,6 +113,27 @@ describe("ExtensionOutlet", () => {
     setup({ target: "module", placement: "replace:config", fallback: <p>built-in view</p> });
     expect(await screen.findByText("Acme unavailable, showing the built-in view")).toBeTruthy();
     expect(screen.getByText("built-in view")).toBeTruthy();
+  });
+
+  it("replace:page renders only the first matching extension, without the card, and falls back to the built-in page", async () => {
+    contributionsMock.mockReturnValue({
+      contributions: [
+        { ...c, extension: "a", label: "A", target: "module", placement: "replace:page" },
+        { ...c, extension: "b", label: "B", target: "module", placement: "replace:page" },
+      ],
+      isLoading: false,
+    });
+    const { container } = setup({ target: "module", placement: "replace:page", fallback: <p>built-in page</p> });
+    expect(await screen.findByText("panel body")).toBeTruthy();
+    expect(container.querySelectorAll("h3")).toHaveLength(0);
+    expect(screen.queryByText("built-in page")).toBeNull();
+    expect(contributionsMock).toHaveBeenCalledWith("module", "replace:page", expect.anything());
+
+    loadMock.mockRejectedValue(new Error("Timed out"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    resetExtensionPanelCache();
+    setup({ target: "module", placement: "replace:page", fallback: <p>built-in page</p> });
+    expect(await screen.findByText("A unavailable, showing the built-in view")).toBeTruthy();
   });
 
   it("loads the panel once and does not re-suspend in a loop", async () => {
