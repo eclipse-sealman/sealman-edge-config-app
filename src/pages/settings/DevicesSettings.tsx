@@ -5,11 +5,12 @@ import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/ui/page-state";
 import { WaterLoader } from "@/components/ui/water-loader";
 import { getErrorMessage } from "@/lib/errors";
-import { PendingChangesProvider, SaveChangesButton } from "./PendingChangesProvider";
+import { PendingChangesProvider, ReapplyConfigButton, SaveChangesButton } from "./PendingChangesProvider";
 
 const TABS = [
   { title: "Azure IoT Edge", path: "azure-iot-edge" },
   { title: "SEMS", path: "sealman-ems" },
+  { title: "SEMS Compliance", path: "sems-compliance", nested: true },
 ];
 
 export default function DevicesSettings() {
@@ -30,6 +31,7 @@ export default function DevicesSettings() {
             {testMutation.isPending && <WaterLoader />}
             {testMutation.isPending ? "Testing..." : "Test device config"}
           </Button>
+          <ReapplyConfigButton />
           <SaveChangesButton />
         </div>
       </div>
@@ -58,7 +60,7 @@ export default function DevicesSettings() {
               key={tab.path}
               to={tab.path}
               className={({ isActive }) =>
-                `rounded-md px-3 py-2 transition-colors ${
+                `rounded-md px-3 py-2 transition-colors ${tab.nested ? "ml-4" : ""} ${
                   isActive ? "bg-muted text-foreground shadow-sm" : "hover:bg-muted/60 hover:text-foreground"
                 }`
               }
