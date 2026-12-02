@@ -24,6 +24,10 @@ export const IOTEDGE_AGENT_VARIABLES: PresetTemplateVariable[] = [
   { name: "edge_agent_image", defaultValue: "mcr.microsoft.com/azureiotedge-agent:1.4" },
 ];
 
+export const IOTEDGE_HUB_VARIABLES: PresetTemplateVariable[] = [
+  { name: "edge_hub_image", defaultValue: "mcr.microsoft.com/azureiotedge-hub:1.4" },
+];
+
 export const IOTEDGE_PROVISIONING_VARIABLES: PresetTemplateVariable[] = [
   { name: "iotedge_dps_id_scope", defaultValue: "", placeholder: "id_scope" },
 ];
@@ -51,6 +55,7 @@ export const MAX_CONTAINER_REGISTRIES = 4;
 export const PRESET_VARIABLE_NAMES: string[] = [
   ...IOTEDGE_REGISTRY_VARIABLES,
   ...IOTEDGE_AGENT_VARIABLES,
+  ...IOTEDGE_HUB_VARIABLES,
   ...IOTEDGE_PROVISIONING_VARIABLES,
   ...SEALMAN_EMS_VARIABLES,
 ].map((v) => v.name).concat(CONTAINER_REGISTRY_AUTHS_VARIABLE, STATIC_COMPOSE_FILES_VARIABLE);

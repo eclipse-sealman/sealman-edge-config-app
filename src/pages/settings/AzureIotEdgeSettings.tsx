@@ -2,7 +2,7 @@ import { useState } from "react";
 import PresetTemplateVariablesSettings from "./PresetTemplateVariablesSettings";
 import AzureIotEdgeSwitch from "./AzureIotEdgeSwitch";
 import BaseDeploymentSection from "./BaseDeploymentSection";
-import { IOTEDGE_AGENT_VARIABLES, IOTEDGE_PROVISIONING_VARIABLES, IOTEDGE_REGISTRY_VARIABLES } from "./TemplatesSettings";
+import { IOTEDGE_AGENT_VARIABLES, IOTEDGE_HUB_VARIABLES, IOTEDGE_PROVISIONING_VARIABLES, IOTEDGE_REGISTRY_VARIABLES } from "./TemplatesSettings";
 import { useIotHubInfo, usePlatformFunctions } from "@/features/PlatformFunctions/platformFunctionsApi";
 
 function IotHubInfo() {
@@ -61,6 +61,11 @@ export default function AzureIotEdgeSettings() {
                 title: "Edge Agent",
                 description: "Image of the IoT Edge agent started by the IoT Edge daemon.",
                 variables: IOTEDGE_AGENT_VARIABLES,
+              },
+              {
+                title: "Edge Hub",
+                description: "Image of the IoT Edge hub module. It is part of the base deployment set on newly created devices.",
+                variables: IOTEDGE_HUB_VARIABLES,
               },
               {
                 title: "IoT Edge DPS Provisioning",
