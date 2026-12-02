@@ -410,6 +410,14 @@ const useRemoveUserFromTeam = () =>
 
 type UserTeamAssignmentsResponse = components["schemas"]["UserTeamAssignmentsResponse"];
 
+const useSetUserAdmin = () =>
+  useMutation<UserWithTeamsResponse, AxiosError, { userId: string; isAdmin: boolean }>({
+    mutationFn: ({ userId, isAdmin }) => edgeConfigApi.setUserAdmin(userId, isAdmin),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["authUsers"] });
+    },
+  });
+
 const useGetUserTeamAssignments = (userId: string | undefined, enabled = true) =>
   useQuery<UserTeamAssignmentsResponse, AxiosError>({
     queryKey: ["authUserTeamAssignments", userId],
@@ -450,4 +458,5 @@ export const edgeConfigApiHooks = {
   useAddUserToTeam,
   useRemoveUserFromTeam,
   useGetUserTeamAssignments,
+  useSetUserAdmin,
 }
