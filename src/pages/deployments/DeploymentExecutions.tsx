@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUpRight, Clock3, Layers3, Plus, Rocket, Search, Target, Users } from "lucide-react";
@@ -85,7 +86,8 @@ function statusLabel(value: string) {
 
 export default function DeploymentExecutions() {
   const queryClient = useQueryClient();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedId = searchParams.get("runId");
   const [search, setSearch] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deploymentId, setDeploymentId] = useState("");
@@ -93,6 +95,15 @@ export default function DeploymentExecutions() {
   const [ruleId, setRuleId] = useState("");
   const [preview, setPreview] = useState<RunPreview | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null);
+
+  function setSelectedId(id: string | null) {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      if (id) next.set("runId", id);
+      else next.delete("runId");
+      return next;
+    });
+  }
 
   const definitionsQuery = useQuery({
     queryKey: ["deployment-definitions"],
