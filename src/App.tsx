@@ -41,7 +41,8 @@ import { PERMISSION_KEYS } from "./features/authorization/permissions/permission
 import RoutedExtensionPanel from "./features/Extensions/outlets/RoutedExtensionPanel";
 import { useOutletUser } from "./features/Extensions/outlets/useOutletUser";
 import { useAuth } from "./auth";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { installAssetSessionListeners, setAssetIdentity } from "./features/Extensions/outlets/assetSession";
 import { NewUserCheck } from "./components/NewUserCheck";
 import Authorization from "./features/authorization/Authorization";
 import Teams from "./features/authorization/Teams";
@@ -63,6 +64,21 @@ function ExtensionPage() {
 
 export default function App() {
   const auth = useAuth();
+
+  // The asset cookie is shared by every tab, so its identity follows the signed-in account:
+  // a change drops renewal work and the previous account's cached extension discovery.
+  const profile = auth.user as { iss?: string; oid?: string; sub?: string } | null;
+  const assetIdentity = auth.isAuthenticated && profile ? `${profile.iss ?? ""}|${profile.oid ?? profile.sub ?? ""}` : null;
+  // Set during render, not in an effect: child effects (and lazy panel loads) run before this component's.
+  setAssetIdentity(assetIdentity);
+  const previousAssetIdentity = useRef(assetIdentity);
+  useEffect(() => {
+    if (previousAssetIdentity.current !== assetIdentity) {
+      previousAssetIdentity.current = assetIdentity;
+      queryClient.removeQueries({ queryKey: ["get", "/extensions/ui"] });
+    }
+    installAssetSessionListeners();
+  }, [assetIdentity]);
 
   // Auto sign-in for Keycloak (similar to useAutoSignin)
   useEffect(() => {
