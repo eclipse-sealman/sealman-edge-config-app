@@ -217,6 +217,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/users/{user_id}/admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put User Admin */
+        put: operations["put_user_admin_auth_users__user_id__admin_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/users/{user_id}/teams": {
         parameters: {
             query?: never;
@@ -4499,6 +4516,11 @@ export interface components {
             /** Last Detail */
             last_detail?: string | null;
         };
+        /** UserAdminUpdateRequest */
+        UserAdminUpdateRequest: {
+            /** Is Admin */
+            is_admin: boolean;
+        };
         /** UserListResponse */
         UserListResponse: components["schemas"]["UserWithTeamsResponse"][];
         /** UserNameCredentialsSchema */
@@ -4563,6 +4585,11 @@ export interface components {
             is_admin: boolean;
             /** Is New */
             is_new: boolean;
+            /**
+             * Admin Granted
+             * @default false
+             */
+            admin_granted: boolean;
             /** Last Active */
             last_active?: string | null;
             /**
@@ -5176,6 +5203,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_user_admin_auth_users__user_id__admin_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserAdminUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserWithTeamsResponse"];
                 };
             };
             /** @description Validation Error */

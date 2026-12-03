@@ -452,6 +452,11 @@ const getUserTeamAssignments = async (userId: string) => {
   const { data } = await edgeConfigApiInstance.get(`/auth/users/${userId}/teams`);
   return data;
 }
+
+const setUserAdmin = async (userId: string, isAdmin: boolean) => {
+  const { data } = await edgeConfigApiInstance.put(`/auth/users/${encodeURIComponent(userId)}/admin`, { is_admin: isAdmin });
+  return data;
+}
 const createScope = async (
   payload: { name: string; description: string | null; attr: Record<string, unknown>; access_rule: "ALL" | "ANY" },
 ) => {
@@ -634,6 +639,7 @@ export const edgeConfigApi = {
   addUserToTeam,
   removeUserFromTeam,
   getUserTeamAssignments,
+  setUserAdmin,
   getEventData,
   getAvailableTemplates,
   saveSelectedTemplates,
