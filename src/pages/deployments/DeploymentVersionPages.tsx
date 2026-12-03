@@ -71,10 +71,10 @@ type RegistryRepositoryList = { registry: string; repositories: string[] };
 type RegistryTagList = { repository: string; tags: string[] };
 
 const emptyRuntimeComponent = (image: string): RuntimeComponent => ({ image, env: {}, create_options: {} });
-const emptyEdgeDefinition = (): EdgeDefinition => ({
+const emptyEdgeDefinition = (images?: { agent: string; hub: string }): EdgeDefinition => ({
   runtime: {
-    edge_agent: emptyRuntimeComponent("mcr.microsoft.com/azureiotedge-agent:1.5"),
-    edge_hub: { ...emptyRuntimeComponent("mcr.microsoft.com/azureiotedge-hub:1.5"), store_and_forward_ttl_secs: 7200 },
+    edge_agent: emptyRuntimeComponent(images?.agent || "mcr.microsoft.com/azureiotedge-agent:1.5"),
+    edge_hub: { ...emptyRuntimeComponent(images?.hub || "mcr.microsoft.com/azureiotedge-hub:1.5"), store_and_forward_ttl_secs: 7200 },
     routes: {},
   },
   modules: [],
@@ -460,7 +460,7 @@ function edgeManifest(definition: EdgeDefinition) {
     } },
     $edgeHub: { "properties.desired": {
       schemaVersion: "1.1",
-      routes: definition.runtime.routes,
+      routes: Object.fromEntries(Object.entries(definition.runtime.routes).map(([name, route]) => [name, { route }])),
       storeAndForwardConfiguration: { timeToLiveSecs: definition.runtime.edge_hub.store_and_forward_ttl_secs },
     } },
   };
@@ -515,23 +515,27 @@ export function DeploymentVersionEditor() {
   const { deploymentId = "" } = useParams();
   const id = Number(deploymentId);
   const { definitions, versions, deployment } = useDeploymentData(id);
+  const runtimeDefaults = useQuery({ queryKey: ["deployment-iotedge-runtime-defaults"], queryFn: edgeConfigApi.getDeploymentIotEdgeRuntimeDefaults });
   const versionList = (versions.data ?? []) as DeploymentVersion[];
-  const isPendingData = definitions.isLoading || versions.isLoading;
+  const isPendingData = definitions.isLoading || versions.isLoading || runtimeDefaults.isLoading;
   if (!Number.isInteger(id) || id < 1) return <ErrorState title="Invalid deployment" />;
   if (isPendingData) return <LoadingState label="Loading deployment editor..." />;
   if (definitions.isError || versions.isError) return <ErrorState title="Could not load this deployment" onRetry={() => { void definitions.refetch(); void versions.refetch(); }} />;
   if (!deployment) return <ErrorState title="Deployment not found" />;
-  return <DeploymentVersionEditorForm key={id} id={id} deployment={deployment} versions={versionList} />;
+  const runtime = runtimeDefaults.data as EdgeDefinition["runtime"] | undefined;
+  return <DeploymentVersionEditorForm key={id} id={id} deployment={deployment} versions={versionList} defaultImages={{ agent: runtime?.edge_agent.image ?? "", hub: runtime?.edge_hub.image ?? "" }} />;
 }
 
 function DeploymentVersionEditorForm({
   id,
   deployment,
   versions,
+  defaultImages,
 }: {
   id: number;
   deployment: Deployment;
   versions: DeploymentVersion[];
+  defaultImages: { agent: string; hub: string };
 }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -539,7 +543,7 @@ function DeploymentVersionEditorForm({
   const [edgeDefinition, setEdgeDefinition] = useState<EdgeDefinition>(() =>
     deployment.deployment_type === "IOTEDGE" && baseVersion
       ? baseVersion.definition as EdgeDefinition
-      : emptyEdgeDefinition(),
+      : emptyEdgeDefinition(defaultImages),
   );
   const [composeDefinition, setComposeDefinition] = useState<ComposeDefinition>(() =>
     deployment.deployment_type === "COMPOSE" && baseVersion

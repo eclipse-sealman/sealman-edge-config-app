@@ -179,6 +179,11 @@ const getDeploymentVersions = async (id: number) => {
   return data;
 }
 
+const getDeploymentIotEdgeRuntimeDefaults = async () => {
+  const { data } = await edgeConfigApiInstance.get('/deployment-management/iotedge-runtime-defaults');
+  return data;
+}
+
 const getDeploymentRegistryRepositories = async () => {
   const { data } = await edgeConfigApiInstance.get('/deployment-management/registry/repositories');
   return data;
@@ -586,6 +591,7 @@ export const edgeConfigApi = {
   createDeploymentDefinition,
   updateDeploymentDefinition,
   getDeploymentVersions,
+  getDeploymentIotEdgeRuntimeDefaults,
   getDeploymentRegistryRepositories,
   getDeploymentRegistryTags,
   createDeploymentVersion,
