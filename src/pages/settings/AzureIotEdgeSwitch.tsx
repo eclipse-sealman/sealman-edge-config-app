@@ -6,11 +6,12 @@ import { usePermissions } from "@/features/authorization/permissions/use-permiss
 import { PERMISSION_KEYS } from "@/features/authorization/permissions/permission-keys";
 import { usePlatformFunctions, useUpdatePlatformFunctions } from "@/features/PlatformFunctions/platformFunctionsApi";
 import { CHANGED_BLOCK, usePendingChanges } from "./pendingChanges";
-import { IOTEDGE_AGENT_VARIABLES, IOTEDGE_PROVISIONING_VARIABLES, IOTEDGE_REGISTRY_VARIABLES } from "./TemplatesSettings";
+import { IOTEDGE_AGENT_VARIABLES, IOTEDGE_HUB_VARIABLES, IOTEDGE_PROVISIONING_VARIABLES, IOTEDGE_REGISTRY_VARIABLES } from "./TemplatesSettings";
 
 const IOTEDGE_VARIABLE_NAMES = [
   ...IOTEDGE_REGISTRY_VARIABLES,
   ...IOTEDGE_AGENT_VARIABLES,
+  ...IOTEDGE_HUB_VARIABLES,
   ...IOTEDGE_PROVISIONING_VARIABLES,
 ].map((variable) => variable.name);
 
