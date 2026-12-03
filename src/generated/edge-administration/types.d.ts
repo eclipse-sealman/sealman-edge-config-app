@@ -2686,10 +2686,6 @@ export interface components {
         };
         /** ExtensionDetail */
         ExtensionDetail: {
-            /** Initial internal key issuance (unchanged by rotation). */
-            internal_key_created_at?: string | null;
-            /** Most recent internal key rotation, or null before the first rotation. */
-            internal_key_rotated_at?: string | null;
             /**
              * Schema Version
              * @constant
@@ -2704,7 +2700,7 @@ export interface components {
             description: string;
             /** Upstreams */
             upstreams: {
-                [key: string]: components["schemas"]["HttpUpstreamDetail"] | components["schemas"]["IotedgeUpstreamDetail"];
+                [key: string]: components["schemas"]["HttpUpstreamDetail"] | components["schemas"]["IotedgeUpstreamDetail"] | components["schemas"]["UiUpstreamDetail"];
             };
             /** Actions */
             actions?: components["schemas"]["ActionSpec"][];
@@ -2716,6 +2712,10 @@ export interface components {
              * @default false
              */
             enabled: boolean;
+            /** Internal Key Created At */
+            readonly internal_key_created_at?: string | null;
+            /** Internal Key Rotated At */
+            readonly internal_key_rotated_at?: string | null;
         };
         /** ExtensionHealthCheckResult */
         ExtensionHealthCheckResult: {
@@ -2742,7 +2742,7 @@ export interface components {
             description: string;
             /** Upstreams */
             upstreams: {
-                [key: string]: components["schemas"]["HttpUpstreamSpec"] | components["schemas"]["IotedgeUpstreamSpec"];
+                [key: string]: components["schemas"]["HttpUpstreamSpec"] | components["schemas"]["IotedgeUpstreamSpec"] | components["schemas"]["UiUpstreamSpec"];
             };
             /** Actions */
             actions?: components["schemas"]["ActionSpec"][];
@@ -2750,17 +2750,17 @@ export interface components {
             routes: components["schemas"]["RouteSpec"][];
             ui?: components["schemas"]["ExtensionUi"] | null;
         };
-        /** ExtensionUi */
+        /**
+         * ExtensionUi
+         * @description The panels an extension contributes. Where its bundle comes from (entry, remote name, who may
+         *     download it) is declared by the extension's `ui` upstream.
+         */
         ExtensionUi: {
             /**
              * Contractversion
              * @constant
              */
             contractVersion: 1;
-            /** Entry */
-            entry: string;
-            /** Remotename */
-            remoteName: string;
             /** Contributions */
             contributions: components["schemas"]["UiContribution"][];
         };
@@ -4499,6 +4499,57 @@ export interface components {
             requiredAction?: string | null;
         };
         /**
+         * UiUpstreamSpec
+         * @description An HTTP server that serves an extension's UI bundle (Module Federation remote) to the
+         *     Sealman API, which delivers it to signed-in browsers under /ext-ui/<extension name>/.
+         *     It is never a target of manifest routes. At most one per extension.
+         */
+        UiUpstreamSpec: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ui";
+            /** Base Url */
+            base_url: string;
+            /** Entry */
+            entry: string;
+            /** Remote Name */
+            remote_name: string;
+            /** Required Action */
+            required_action?: string | null;
+            /** Health Path */
+            health_path?: string | null;
+        };
+        /** UiUpstreamDetail */
+        UiUpstreamDetail: {
+            /** Last Checked At */
+            last_checked_at?: string | null;
+            /**
+             * Last Status
+             * @default unknown
+             * @enum {string}
+             */
+            last_status: "unknown" | "healthy" | "unhealthy";
+            /** Last Detail */
+            last_detail?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ui";
+            /** Base Url */
+            base_url: string;
+            /** Entry */
+            entry: string;
+            /** Remote Name */
+            remote_name: string;
+            /** Required Action */
+            required_action?: string | null;
+            /** Health Path */
+            health_path?: string | null;
+        };
+        /**
          * UpstreamHealthStatus
          * @description Server-computed by POST /extensions/{name}/health-check and persisted, so every
          *     caller reads the same last-known value. There is no expiry; `last_checked_at`'s age
@@ -4688,17 +4739,22 @@ export interface components {
             description: string;
             /** Upstreams */
             upstreams: {
-                [key: string]: components["schemas"]["HttpUpstreamDetail"] | components["schemas"]["IotedgeUpstreamDetail"];
+                [key: string]: components["schemas"]["HttpUpstreamDetail"] | components["schemas"]["IotedgeUpstreamDetail"] | components["schemas"]["UiUpstreamDetail"];
             };
             /** Actions */
             actions?: components["schemas"]["ActionSpec"][];
             /** Routes */
             routes: components["schemas"]["RouteDetail"][];
+            ui?: components["schemas"]["ExtensionUi"] | null;
             /**
              * Enabled
              * @default false
              */
             enabled: boolean;
+            /** Internal Key Created At */
+            readonly internal_key_created_at?: string | null;
+            /** Internal Key Rotated At */
+            readonly internal_key_rotated_at?: string | null;
             /** Internal Key */
             internal_key: string;
         };
