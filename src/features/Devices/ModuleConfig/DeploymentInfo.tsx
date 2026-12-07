@@ -5,8 +5,8 @@ import Badge, { BadgeColor } from "../../../components/Typography/Badge";
 import { Heading } from "../../../components/Typography/Heading";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import { edgeConfigApi } from "../../../api/edgeConfig/edgeConfigApi";
-import DictionaryList, { DictionaryListEntries } from "../../../components/Table/DictionaryList";
-import useGetComposeDeploymentStatus from "@/generated/edge-administration/hooks/useGetComposeDeploymentStatus";
+import { DictionaryList2 } from "../../../components/Table/DictionaryList";
+import MaintenanceMode from "./MaintenanceMode";
 
 interface DeploymentInfoData {
   deviceId: string;
@@ -51,7 +51,7 @@ function DeploymentRow({
   );
 }
 
-export default function DeploymentInfo() {
+export default function DeploymentInfo({ canEdit }: { canEdit: boolean }) {
   const { deviceId = "" } = useParams();
 
   const iotEdge = useQuery<DeploymentInfoData, AxiosError>({
@@ -64,24 +64,26 @@ export default function DeploymentInfo() {
     queryFn: () => edgeConfigApi.getDeploymentHistory({ search: deviceId, limit: 200 }),
     enabled: Boolean(deviceId),
   });
-  const compose = useGetComposeDeploymentStatus(deviceId);
   const execution = (history.data as { items?: DeploymentHistoryItem[] } | undefined)
     ?.items?.find((item) => item.device_id === deviceId);
-
-  const tableData: DictionaryListEntries = {
-    "IoTEdge-Deployment": <DeploymentRow info={iotEdge.data} execution={execution} />,
-    "Compose Deployment": <DeploymentRow info={compose.data} />,
-  };
 
   const errorMessage = iotEdge.isError ? `${iotEdge.error.message}` : undefined;
 
   return (
     <div>
-      <Heading processing={iotEdge.isFetching || compose.isFetching}>
+      <Heading processing={iotEdge.isFetching}>
         <InformationCircleIcon className="w-7 h-7 mr-1" />
         Module Deployment
       </Heading>
-      <DictionaryList dictionary={tableData} processing={iotEdge.isPending} error={errorMessage} />
+      <DictionaryList2 processing={iotEdge.isPending} error={errorMessage}>
+        <li className="flex flex-wrap items-center justify-between gap-3 px-1 py-2.5 text-sm">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="text-muted-foreground">IoTEdge-Deployment</span>
+            <DeploymentRow info={iotEdge.data} execution={execution} />
+          </div>
+          {deviceId && <MaintenanceMode deviceId={deviceId} canEdit={canEdit} />}
+        </li>
+      </DictionaryList2>
     </div>
   );
 }

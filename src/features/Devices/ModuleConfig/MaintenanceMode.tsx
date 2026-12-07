@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Wrench } from "lucide-react";
+import { Info, Wrench } from "lucide-react";
 import { toast } from "react-toastify";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { edgeConfigApi } from "@/api/edgeConfig/edgeConfigApi";
 
 type MaintenanceModeResponse = {
@@ -61,42 +62,47 @@ export default function MaintenanceMode({
   const nextMode = !mode?.maintenance_mode;
 
   return (
-    <section className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-yellow-200 bg-yellow-50/70 p-4">
-      <div>
-        <div className="flex items-center gap-2">
-          <h2 className="font-semibold text-yellow-950">Maintenance mode</h2>
-          {mode?.maintenance_mode && (
-            <Badge className="border-yellow-300 bg-yellow-100 text-yellow-900">
-              On
-            </Badge>
-          )}
-        </div>
-        <p className="mt-1 text-sm text-yellow-900/80">
-          {mode?.maintenance_mode
-            ? "Target rules will mark this device as skipped while maintenance mode is on."
-            : "Enable this to skip the device in future target-rule deployments."}
-          {" "}Running applications are not stopped.
-        </p>
-        {modeQuery.isError && (
-          <p role="alert" className="mt-1 text-sm text-destructive">
-            Could not load this device's maintenance mode.
-          </p>
-        )}
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      {mode?.maintenance_mode && (
+        <Badge className="border-yellow-300 bg-yellow-100 text-yellow-900">On</Badge>
+      )}
+      <div className="flex items-center gap-1">
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                aria-label="Maintenance mode information"
+                className="rounded-full p-1 text-muted-foreground hover:bg-yellow-100 hover:text-yellow-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Info className="h-4 w-4" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-xs">
+              Enable this to skip the device in future target-rule deployments. Running applications are not stopped.
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+        <Button
+          type="button"
+          variant="outline"
+          className="border-yellow-400 bg-yellow-100 text-yellow-950 hover:bg-yellow-200"
+          disabled={!canEdit || modeQuery.isLoading || modeQuery.isError || updateMutation.isPending}
+          onClick={() => setConfirmOpen(true)}
+        >
+          <Wrench className="h-4 w-4" />
+          {updateMutation.isPending
+            ? "Saving..."
+            : mode?.maintenance_mode
+              ? "Turn maintenance mode off"
+              : "Set maintenance mode"}
+        </Button>
       </div>
-      <Button
-        type="button"
-        variant="outline"
-        className="border-yellow-400 bg-yellow-100 text-yellow-950 hover:bg-yellow-200"
-        disabled={!canEdit || modeQuery.isLoading || modeQuery.isError || updateMutation.isPending}
-        onClick={() => setConfirmOpen(true)}
-      >
-        <Wrench className="mr-2 h-4 w-4" />
-        {updateMutation.isPending
-          ? "Saving..."
-          : mode?.maintenance_mode
-            ? "Turn maintenance mode off"
-            : "Set maintenance mode"}
-      </Button>
+      {modeQuery.isError && (
+        <span role="alert" className="text-sm text-destructive">
+          Could not load maintenance mode.
+        </span>
+      )}
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>
@@ -106,8 +112,8 @@ export default function MaintenanceMode({
             </DialogTitle>
             <DialogDescription>
               {nextMode
-                ? `Enable maintenance mode for device ${deviceId}? It will be shown as skipped in matching target rules and excluded from new deployment execution snapshots. Existing applications will keep running.`
-                : `Disable maintenance mode for device ${deviceId}? Matching target rules may include it in future deployment executions.`}
+                ? `Are you sure you want to enable maintenance mode for device ${deviceId}?`
+                : `Are you sure you want to disable maintenance mode for device ${deviceId}?`}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -130,6 +136,6 @@ export default function MaintenanceMode({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </section>
+    </div>
   );
 }
