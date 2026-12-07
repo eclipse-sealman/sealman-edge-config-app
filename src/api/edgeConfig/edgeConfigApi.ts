@@ -255,6 +255,19 @@ const createDeploymentRun = async (payload: {
   return data;
 }
 
+const getDeviceDeployments = async (deviceId: string) => {
+  const { data } = await edgeConfigApiInstance.get(`/deployment-management/devices/${encodeURIComponent(deviceId)}/deployments`);
+  return data;
+}
+
+const createDeviceDeploymentRun = async (deviceId: string, payload: {
+  deployment_version_id: number;
+  idempotency_key: string;
+}) => {
+  const { data } = await edgeConfigApiInstance.post(`/deployment-management/devices/${encodeURIComponent(deviceId)}/executions`, payload);
+  return data;
+}
+
 const getDeploymentRuns = async (limit = 100, offset = 0) => {
   const { data } = await edgeConfigApiInstance.get('/deployment-management/executions', {
     params: { limit, offset },
@@ -602,6 +615,8 @@ export const edgeConfigApi = {
   deleteTargetRule,
   previewDeploymentRun,
   createDeploymentRun,
+  getDeviceDeployments,
+  createDeviceDeploymentRun,
   getDeploymentRuns,
   getDeploymentRun,
   retryDeploymentDispatch,
