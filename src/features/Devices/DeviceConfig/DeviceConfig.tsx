@@ -1,6 +1,7 @@
 import { NavLink, Navigate, Route, Routes, useParams } from "react-router-dom";
 import DeviceIpSetup from "./DeviceIpSetup";
 import { Cellular } from "./DeviceCellularConfig";
+import NetworkInterfaces from "./NetworkInterfaces";
 import DeviceNatConfigProvided from "./NatConfig/DeviceNatConfigProvided";
 import PortForwardingConfigProvider from "./PortForwardingConfig/provider";
 import PortForwardingConfig from "./PortForwardingConfig/PortForwardingConfig";
@@ -14,6 +15,8 @@ import DeviceConfigStatusPanel, { DeviceConfigStateGate } from "./state/DeviceCo
 import { useDeviceConfigState } from "./state/context";
 import { deviceConfigMessages as msg } from "./state/deviceConfigMessages";
 import type { DeviceConfigSectionName } from "@/api/edgeConfig/deviceConfigState";
+import useSmartEmsStatusPolling from "./useSmartEmsStatusPolling";
+import { isDevicePasswordEnabled } from "@/config/devicePassword";
 
 const TABS: { title: string; path: string; section?: DeviceConfigSectionName }[] = [
   { title: "Network Interfaces", path: "network-interfaces", section: "lan" },
@@ -38,6 +41,8 @@ function DeviceConfigLayout({ deviceId }: { deviceId: string }) {
   const base = `/devices/${deviceId}/device-config`;
   const { config } = useDeviceConfigState();
   const changedSections = config?.changed_sections ?? [];
+  const { data: status } = useSmartEmsStatusPolling(deviceId);
+  const passwordEnabled = isDevicePasswordEnabled();
 
   return (
     <div className="rounded-lg border bg-background shadow-xs">
@@ -46,6 +51,7 @@ function DeviceConfigLayout({ deviceId }: { deviceId: string }) {
           <h2 className="text-lg font-semibold leading-none tracking-tight">Device Configuration</h2>
           <p className="text-sm text-muted-foreground">
             Security and network settings. Saved changes take effect once the config is activated.
+            Firmware, security and network settings. Network changes require config activation.
           </p>
         </div>
         <div className="shrink-0">
@@ -64,7 +70,7 @@ function DeviceConfigLayout({ deviceId }: { deviceId: string }) {
           aria-label="Device configuration"
           className="flex w-52 shrink-0 flex-col gap-1 self-stretch border-r p-3 text-sm font-medium text-muted-foreground"
         >
-          {TABS.map((tab) => (
+          {TABS.filter((tab) => tab.path !== "security" || passwordEnabled).map((tab) => (
             <NavLink
               key={tab.path}
               to={`${base}/${tab.path}`}

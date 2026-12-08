@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AxiosError } from "axios";
 import Badge, { BadgeColor } from "../../../components/Typography/Badge";
@@ -14,13 +14,39 @@ interface DeploymentInfoData {
   success: boolean;
 }
 
-function DeploymentRow({ info }: { info?: DeploymentInfoData | null }) {
-  if (!info?.deploymentId) return <Badge color={BadgeColor.Gray}>None</Badge>;
+interface DeploymentHistoryItem {
+  run_id: string;
+  device_id: string;
+  deployment_name: string;
+  deployment_version: number;
+}
+
+function DeploymentRow({
+  info,
+  execution,
+}: {
+  info?: DeploymentInfoData | null;
+  execution?: DeploymentHistoryItem;
+}) {
+  if (!info?.deploymentId && !execution) return <Badge color={BadgeColor.Gray}>None</Badge>;
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Badge color={BadgeColor.Blue}>{info.deploymentId}</Badge>
-      <Badge color={info.success ? BadgeColor.Green : BadgeColor.Yellow}>{info.success ? "Success" : "Pending"}</Badge>
+      {execution ? (
+        <Link
+          to={`/deployments/executions?runId=${encodeURIComponent(execution.run_id)}`}
+          className="font-medium text-blue-700 hover:underline"
+        >
+          {execution.deployment_name} · v{execution.deployment_version}
+        </Link>
+      ) : (
+        <Badge color={BadgeColor.Blue}>{info?.deploymentId}</Badge>
+      )}
+      {info?.deploymentId && (
+        <Badge color={info.success ? BadgeColor.Green : BadgeColor.Yellow}>
+          {info.success ? "Success" : "Pending"}
+        </Badge>
+      )}
     </div>
   );
 }
@@ -33,10 +59,17 @@ export default function DeploymentInfo() {
     queryFn: () => edgeConfigApi.getDeploymentStatus(deviceId),
     refetchInterval: 30000, // Polling
   });
+  const history = useQuery({
+    queryKey: ["deployment-history", "device", deviceId],
+    queryFn: () => edgeConfigApi.getDeploymentHistory({ search: deviceId, limit: 200 }),
+    enabled: Boolean(deviceId),
+  });
   const compose = useGetComposeDeploymentStatus(deviceId);
+  const execution = (history.data as { items?: DeploymentHistoryItem[] } | undefined)
+    ?.items?.find((item) => item.device_id === deviceId);
 
   const tableData: DictionaryListEntries = {
-    "IoTEdge-Deployment": <DeploymentRow info={iotEdge.data} />,
+    "IoTEdge-Deployment": <DeploymentRow info={iotEdge.data} execution={execution} />,
     "Compose Deployment": <DeploymentRow info={compose.data} />,
   };
 

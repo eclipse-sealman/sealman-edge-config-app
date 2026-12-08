@@ -13,9 +13,8 @@ import DiscoveredEndpointsCard from "./DiscoveredEndpointsCard";
 import UnidentifiedEndpointsCard from "./UnidentifiedEndpointsCard";
 import ScanNetworkDialog, { ScanNetworkRange } from "./ScanNetworkDialog";
 import AssignEndpointDialog from "./AssignEndpointDialog";
-import EndpointDetailsPage from "./EndpointDetailsPage";
-import ServiceDetailsPage from "./ServiceDetailsPage";
-import { mergeConfiguredEndpoints, mergeEndpointsByIp } from "./overviewMerge";
+import EndpointDetailsDialog from "./EndpointDetailsDialog";
+import { endpointListKey, mergeConfiguredEndpoints, mergeEndpointsByIp } from "./overviewMerge";
 import EndpointCanvas from "./EndpointCanvas";
 import EndpointActions from "./EndpointActions";
 import DeviceGatewayCard from "@/features/Devices/Gateway/DeviceGatewayCard";
@@ -69,7 +68,8 @@ function excludeIpsCoveredByRanges(ips: string[], ranges: ScanNetworkRange[]): s
 // Hub for a while), since nothing updates these persisted statuses without a live scan.
 async function buildOfflineFallbackOverview(deviceId: string, signal: AbortSignal): Promise<NetworkOverview> {
   const { data } = await client.GET("/{device}/network/last-known", { params: { path: { device: deviceId } }, signal });
-  return data ?? { scanDefinition: { networkDefinition: "0.0.0.0", subnetMask: 32, ports: [] }, endpoints: [] };
+  if (!data) throw new Error("Configured assets returned no result");
+  return data;
 }
 
 export default function OverviewContentContainer() {
@@ -194,6 +194,7 @@ function OverviewContent({ deviceId, contextKey, scanEnabled, onRetry }: {
   const [rangeMaskInput, setRangeMaskInput] = useState("");
   const [detailsEndpointId, setDetailsEndpointId] = useState<string | null>(null);
   const [detailsServiceId, setDetailsServiceId] = useState<string | null>(null);
+  const [endpointOrder, setEndpointOrder] = useState<string[]>([]);
   // An endpoint to scroll to and flash, named by the page's `?highlight=` (set by the device
   // search's "Jump to Page"). Read from the location directly, once, so this component stays
   // usable without a router.
@@ -349,16 +350,26 @@ function OverviewContent({ deviceId, contextKey, scanEnabled, onRetry }: {
   // baseline poll is refreshing.
   const isScanning = extraScanQuery.isFetching;
 
-  const handleRefresh = () => {
+  // Resolves once the refreshed data has arrived, so callers can keep a loader up until then.
+  const handleRefresh = async () => {
     if (stopped.current) return;
-    offlineFallbackQuery.refetch();
-    if (scanStopped.current) return;
-    overviewQuery.refetch();
-    // Keep the custom scan's results fresh too, so they don't go stale after e.g. assigning one
-    // of its discovered hosts to a real endpoint elsewhere on the page.
-    if (extraRange || extraIps.length > 0) {
-      extraScanQuery.refetch();
+    // Refetch reuses an in-flight first load, so explicitly retire pre-mutation requests.
+    await Promise.all(
+      ["network-offline-fallback", "network-overview", "network-extra-scan"].map((key) =>
+        queryClient.cancelQueries({ queryKey: [key, ...contextKey] }),
+      ),
+    );
+    if (stopped.current) return;
+    const refreshes: Promise<unknown>[] = [offlineFallbackQuery.refetch()];
+    if (!scanStopped.current) {
+      refreshes.push(overviewQuery.refetch());
+      // Keep the custom scan's results fresh too, so they don't go stale after e.g. assigning one
+      // of its discovered hosts to a real endpoint elsewhere on the page.
+      if (extraRange || extraIps.length > 0) {
+        refreshes.push(extraScanQuery.refetch());
+      }
     }
+    await Promise.allSettled(refreshes);
   };
 
   const handleConfirmScan = async (newRange: ScanNetworkRange | null, newExtraPorts: number[], newExtraIps: string[]) => {
@@ -389,33 +400,6 @@ function OverviewContent({ deviceId, contextKey, scanEnabled, onRetry }: {
 
   if (denied) {
     return <ErrorState title="Not permitted" onRetry={onRetry} />;
-  }
-
-  // Checked before the scan-pipeline's own loading/error states, since the details pages fetch
-  // their own data independently and shouldn't be blocked by those.
-  if (detailsServiceId) {
-    return (
-      <div className="pt-2 pb-8 min-h-full">
-        <ServiceDetailsPage
-          serviceId={detailsServiceId}
-          onBack={() => setDetailsServiceId(null)}
-          onUpdated={handleRefresh}
-        />
-      </div>
-    );
-  }
-
-  if (detailsEndpointId) {
-    return (
-      <div className="pt-2 pb-8 min-h-full">
-        <EndpointDetailsPage
-          endpointId={detailsEndpointId}
-          onBack={() => setDetailsEndpointId(null)}
-          onOpenServiceDetails={setDetailsServiceId}
-          onUpdated={handleRefresh}
-        />
-      </div>
-    );
   }
 
   if (!scanDenied && offlineFallbackQuery.data === undefined && (isLoadingPorts || isLoadingRange)) {
@@ -477,19 +461,39 @@ function OverviewContent({ deviceId, contextKey, scanEnabled, onRetry }: {
     );
   }
 
-  // Configured endpoints (from the DB) are always merged in underneath whatever the live scan
-  // currently finds - `mergeConfiguredEndpoints` lets live data (fresher) win per endpoint while
-  // still keeping configured-only entries around, shown as offline. Keyed by `endpoint_id` rather
-  // than `ip` here specifically, so multiple configured endpoints that happen to share an IP
-  // (e.g. several instances of the same type before each has its own real IP entered) still all
-  // show up instead of collapsing into one.
+  // Every successful overview includes complete configuration, including custom scans.
+  // Failed/pending refreshes retain their last successful data and timestamp.
+  const configuration = [offlineFallbackQuery, ...(scanDenied ? [] : [overviewQuery, extraScanQuery])]
+    .filter((snapshot) => snapshot.data != null)
+    .sort((a, b) => b.dataUpdatedAt - a.dataUpdatedAt)[0]?.data;
+  // Keep first-seen positions, not old values: DB/scan response order can change independently.
+  const endpointRanks = new Map(endpointOrder.map((key, index) => [key, index]));
   const endpoints = mergeConfiguredEndpoints(
     mergeEndpointsByIp(overview?.endpoints ?? [], extraEndpoints),
-    offlineFallbackQuery.data?.endpoints ?? [],
+    configuration?.endpoints.filter((endpoint) => endpoint.source === "configured"),
+  ).sort((a, b) =>
+    (endpointRanks.get(endpointListKey(a)) ?? endpointOrder.length) -
+    (endpointRanks.get(endpointListKey(b)) ?? endpointOrder.length),
   );
+  const nextEndpointOrder = endpoints.map(endpointListKey);
+  if (endpointOrder.length !== nextEndpointOrder.length ||
+    endpointOrder.some((key, index) => key !== nextEndpointOrder[index])) {
+    setEndpointOrder(nextEndpointOrder);
+  }
   const discovered = endpoints.filter((e) => e.source !== "unidentified");
   const unidentified = endpoints.filter((e) => e.source === "unidentified");
   const viewToggle = <AssetsViewToggle value={viewMode} onChange={changeViewMode} />;
+  const detailsEndpoint = endpoints.find((e) => e.endpoint_id != null && e.endpoint_id === detailsEndpointId) ?? null;
+  const openEndpointDetails = (endpointId: string) => {
+    setDetailsEndpointId(endpointId);
+    setDetailsServiceId(null);
+  };
+  const openServiceDetails = (serviceId: string) => {
+    const owner = endpoints.find((e) => e.ports.some((p) => p.service_id === serviceId));
+    if (!owner?.endpoint_id) return;
+    setDetailsEndpointId(owner.endpoint_id);
+    setDetailsServiceId(serviceId);
+  };
 
   return (
     <div className="grid gap-4 pt-2">
@@ -509,24 +513,27 @@ function OverviewContent({ deviceId, contextKey, scanEnabled, onRetry }: {
           }}
         />
       )}
+      <div className="flex justify-end px-3">
+        <EndpointActions
+          deviceId={deviceId}
+          onScan={() => setScanDialogOpen(true)}
+          isScanning={isScanning}
+          scanDisabled={scanDenied}
+          scanAvailable={scanEnabled}
+          onAddEndpoint={() => setAddEndpointOpen(true)}
+          leading={viewToggle}
+        />
+      </div>
       {viewMode === "list" ? (
         <>
           <div>
             <DeviceGatewayCard deviceId={deviceId} />
-            <div className="ml-10 h-6 w-0.5 bg-blue-600/30" aria-hidden="true" />
           </div>
           <DiscoveredEndpointsCard
             endpoints={discovered}
             deviceId={deviceId}
-            onScan={() => setScanDialogOpen(true)}
-            isScanning={isScanning}
-            scanDisabled={scanDenied}
-            scanAvailable={scanEnabled}
-            onAddEndpoint={() => setAddEndpointOpen(true)}
             onEndpointCreated={handleRefresh}
-            onOpenDetails={setDetailsEndpointId}
-            onOpenServiceDetails={setDetailsServiceId}
-            viewToggle={viewToggle}
+            onOpenDetails={openEndpointDetails}
             highlightedEndpointId={highlightedEndpointId}
             onHighlightDone={() => setHighlightedEndpointId(null)}
           />
@@ -534,29 +541,12 @@ function OverviewContent({ deviceId, contextKey, scanEnabled, onRetry }: {
         </>
       ) : (
         <div className="space-y-4">
-          <div className="flex items-start justify-between gap-4">
-            <div className="space-y-1.5">
-              <h2 className="text-lg font-semibold leading-none tracking-tight">Endpoints &amp; Services</h2>
-              <p className="text-sm text-muted-foreground">
-                Every endpoint as a tile - drag them to arrange your own layout. Tiles show each service{scanEnabled ? " and its state" : ""}.
-              </p>
-            </div>
-            <EndpointActions
-              deviceId={deviceId}
-              onScan={() => setScanDialogOpen(true)}
-              isScanning={isScanning}
-              scanDisabled={scanDenied}
-              scanAvailable={scanEnabled}
-              onAddEndpoint={() => setAddEndpointOpen(true)}
-              leading={viewToggle}
-            />
-          </div>
           <EndpointCanvas
             endpoints={endpoints}
             deviceId={deviceId}
             onEndpointCreated={handleRefresh}
-            onOpenDetails={setDetailsEndpointId}
-            onOpenServiceDetails={setDetailsServiceId}
+            onOpenDetails={openEndpointDetails}
+            onOpenServiceDetails={openServiceDetails}
           />
         </div>
       )}
@@ -579,6 +569,17 @@ function OverviewContent({ deviceId, contextKey, scanEnabled, onRetry }: {
         onOpenChange={setAddEndpointOpen}
         deviceId={deviceId}
         onCreated={handleRefresh}
+      />
+
+      <EndpointDetailsDialog
+        endpoint={detailsEndpoint}
+        serviceId={detailsServiceId}
+        deviceId={deviceId}
+        onClose={() => {
+          setDetailsEndpointId(null);
+          setDetailsServiceId(null);
+        }}
+        onChanged={handleRefresh}
       />
     </div>
   );

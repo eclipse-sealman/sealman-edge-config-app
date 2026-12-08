@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import PageTitle from "@/components/Typography/PageTitle";
 import TypesManager from "@/features/PlatformTypes/TypesManager";
-import DeviceTableColumnsCard from "@/features/PlatformTypes/DeviceTableColumnsCard";
 import DefaultScanPortsCard from "@/features/PlatformTypes/DefaultScanPortsCard";
 import { PERMISSION_KEYS } from "@/features/authorization/permissions/permission-keys";
 import { usePermissions } from "@/features/authorization/permissions/use-permissions";
@@ -71,7 +70,7 @@ export default function PlatformTypesSettings() {
 
       <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-background p-2" role="tablist" aria-label="Asset modelling sections">
         <button type="button" role="tab" aria-selected={activeTab === "device"} onClick={() => setActiveTab("device")} className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${activeTab === "device" ? "bg-blue-100 text-blue-700" : "text-muted-foreground hover:bg-muted"}`}>Device Types</button>
-        <button type="button" role="tab" aria-selected={activeTab === "service"} onClick={() => setActiveTab("service")} className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${activeTab === "service" ? "bg-blue-100 text-blue-700" : "text-muted-foreground hover:bg-muted"}`}>Service Type</button>
+        <button type="button" role="tab" aria-selected={activeTab === "service"} onClick={() => setActiveTab("service")} className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${activeTab === "service" ? "bg-blue-100 text-blue-700" : "text-muted-foreground hover:bg-muted"}`}>Service Types</button>
         <button type="button" role="tab" aria-selected={activeTab === "endpoint"} onClick={() => setActiveTab("endpoint")} className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${activeTab === "endpoint" ? "bg-blue-100 text-blue-700" : "text-muted-foreground hover:bg-muted"}`}>Endpoint Types</button>
       </div>
 
@@ -85,6 +84,7 @@ export default function PlatformTypesSettings() {
           isLoading={deviceTypesQuery.isLoading}
           canEdit={canEdit}
           defaultFields={defaultDeviceTypeFields}
+          supportsListVisibility
           protectedTypeId="default"
           onCreate={async (body) => {
             await postDeviceType(body);
@@ -100,7 +100,6 @@ export default function PlatformTypesSettings() {
           }}
         />
 
-        <DeviceTableColumnsCard canEdit={canEdit} />
          </>}
 
         {activeTab === "endpoint" && <>
@@ -115,6 +114,7 @@ export default function PlatformTypesSettings() {
           defaultMapping={ENDPOINT_TYPE_DEFAULT_MAPPING}
           roleOptions={ENDPOINT_ROLE_OPTIONS}
           supportsListVisibility
+          supportsListFields
           cascadeDelete={{ instancesLabel: "endpoint" }}
           onCreate={async (body) => {
             await postEndpointType({ ...body, mapping: body.mapping ?? {} });
@@ -160,8 +160,7 @@ export default function PlatformTypesSettings() {
           }}
         />
 
-  {networkScanEnabled && <DefaultScanPortsCard canEdit={canEdit} />}
-        <DefaultScanPortsCard />
+          {networkScanEnabled && <DefaultScanPortsCard canEdit={canEdit} />}
         </>}
 
         {/* Extensions contribute their own platform-configuration cards here (e.g. fields they need). */}
