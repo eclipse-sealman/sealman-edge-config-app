@@ -59,44 +59,56 @@ export default function MaintenanceMode({
   });
 
   const nextMode = !mode?.maintenance_mode;
+  const isOn = Boolean(mode?.maintenance_mode);
+  const actionDisabled = !canEdit || modeQuery.isLoading || modeQuery.isError || updateMutation.isPending;
 
   return (
-    <section className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-yellow-200 bg-yellow-50/70 p-4">
-      <div>
-        <div className="flex items-center gap-2">
-          <h2 className="font-semibold text-yellow-950">Maintenance mode</h2>
-          {mode?.maintenance_mode && (
-            <Badge className="border-yellow-300 bg-yellow-100 text-yellow-900">
-              On
-            </Badge>
-          )}
-        </div>
-        <p className="mt-1 text-sm text-yellow-900/80">
-          {mode?.maintenance_mode
-            ? "Target rules will mark this device as skipped while maintenance mode is on."
-            : "Enable this to skip the device in future target-rule deployments."}
-          {" "}Running applications are not stopped.
+    <section className={isOn ? "mb-5 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-yellow-200 bg-yellow-50/70 p-4" : "mb-3 flex flex-wrap items-center justify-end gap-2 text-sm text-muted-foreground"}>
+      {isOn ? (
+        <>
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="font-semibold text-yellow-950">Maintenance mode</h2>
+              <Badge className="border-yellow-300 bg-yellow-100 text-yellow-900">On</Badge>
+            </div>
+            <p className="mt-1 text-sm text-yellow-900/80">
+              Target rules will mark this device as skipped while maintenance mode is on. Running applications are not stopped.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            className="border-yellow-400 bg-yellow-100 text-yellow-950 hover:bg-yellow-200"
+            disabled={actionDisabled}
+            onClick={() => setConfirmOpen(true)}
+          >
+            <Wrench className="mr-2 h-4 w-4" />
+            {updateMutation.isPending ? "Saving..." : "Turn maintenance mode off"}
+          </Button>
+        </>
+      ) : (
+        <>
+          <Wrench className="h-3.5 w-3.5" />
+          <span title="Enable this to skip the device in future target-rule deployments. Running applications are not stopped.">
+            Maintenance mode off
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2 text-xs"
+            disabled={actionDisabled}
+            onClick={() => setConfirmOpen(true)}
+          >
+            {updateMutation.isPending ? "Saving..." : "Set"}
+          </Button>
+        </>
+      )}
+      {modeQuery.isError && (
+        <p role="alert" className="w-full text-sm text-destructive">
+          Could not load this device's maintenance mode.
         </p>
-        {modeQuery.isError && (
-          <p role="alert" className="mt-1 text-sm text-destructive">
-            Could not load this device's maintenance mode.
-          </p>
-        )}
-      </div>
-      <Button
-        type="button"
-        variant="outline"
-        className="border-yellow-400 bg-yellow-100 text-yellow-950 hover:bg-yellow-200"
-        disabled={!canEdit || modeQuery.isLoading || modeQuery.isError || updateMutation.isPending}
-        onClick={() => setConfirmOpen(true)}
-      >
-        <Wrench className="mr-2 h-4 w-4" />
-        {updateMutation.isPending
-          ? "Saving..."
-          : mode?.maintenance_mode
-            ? "Turn maintenance mode off"
-            : "Set maintenance mode"}
-      </Button>
+      )}
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>
