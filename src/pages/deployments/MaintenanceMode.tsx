@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
-import PageTitle from "@/components/Typography/PageTitle";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
@@ -46,20 +45,10 @@ export default function MaintenanceModePage() {
     );
   }
 
-  const enabledCount = devices.filter((device) => device.maintenance_mode).length;
-
   return (
     <div className="space-y-6 p-1">
-      <PageTitle
-        title="Maintenance mode"
-        description={`${enabledCount} of ${devices.length} devices currently excluded from new target-rule executions.`}
-      />
       <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b bg-gradient-to-r from-yellow-50 to-white px-5 py-4">
-          <div>
-            <h2 className="font-semibold">Devices</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Maintenance mode does not stop applications already running on a device.</p>
-          </div>
           <div className="relative w-full sm:w-72">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input className="pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search devices" aria-label="Search maintenance mode devices" />

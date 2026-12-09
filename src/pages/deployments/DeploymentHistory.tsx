@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { CalendarDays, CheckCircle2, CircleAlert, Clock3, Search, XCircle } from "lucide-react";
-import PageTitle from "@/components/Typography/PageTitle";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -82,8 +81,6 @@ export default function DeploymentHistory() {
 
   return (
     <div className="space-y-6 p-1">
-      <PageTitle title="Deployment History" description="Review per-device rollout records and delivery status across deployments." />
-
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <HistoryStat label="Delivery records" value={String(history.total)} caption="Matching saved history" icon={<CalendarDays className="h-4 w-4" />} tone="slate" />
         <HistoryStat label="Succeeded" value={String(succeeded)} caption="On the current page" icon={<CheckCircle2 className="h-4 w-4" />} tone="emerald" />
@@ -92,8 +89,7 @@ export default function DeploymentHistory() {
       </div>
 
       <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
-        <div className="space-y-4 border-b bg-gradient-to-r from-slate-50 to-white px-5 py-4">
-          <div><h2 className="font-semibold">Device delivery history</h2><p className="mt-1 text-sm text-muted-foreground">Search device outcomes, deployment versions, and rollout IDs.</p></div>
+        <div className="border-b bg-gradient-to-r from-slate-50 to-white px-5 py-4">
           <div className="grid gap-3 md:grid-cols-[minmax(220px,1fr)_190px_240px]">
             <div className="relative"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} className="pl-9" placeholder="Search device, deployment, execution…" aria-label="Search delivery history" /></div>
             <Select value={status} onValueChange={setStatus}><SelectTrigger aria-label="Filter by delivery status"><SelectValue placeholder="All statuses" /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="QUEUED">Queued</SelectItem><SelectItem value="DISPATCHING">Dispatching</SelectItem><SelectItem value="SUBMITTED">Submitted</SelectItem><SelectItem value="APPLIED">Applied</SelectItem><SelectItem value="FAILED">Failed</SelectItem><SelectItem value="SUPERSEDED">Superseded</SelectItem></SelectContent></Select>
