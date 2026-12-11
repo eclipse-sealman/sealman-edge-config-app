@@ -3,7 +3,6 @@ import { useSearchParams } from "react-router-dom";
 import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUpRight, Clock3, Layers3, Plus, Rocket, Search, Target, Users } from "lucide-react";
-import PageTitle from "@/components/Typography/PageTitle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -220,12 +219,19 @@ export default function DeploymentExecutions() {
     if (detailQuery.isError || !detail) {
       return <ErrorState title="Could not load execution details" message="The execution may have been removed or you may no longer have access to its devices." onRetry={() => { void detailQuery.refetch(); }} />;
     }
+    const completed = detail.succeeded + detail.failed;
+    const completionPercent = detail.total_devices
+      ? Math.round((completed / detail.total_devices) * 100)
+      : 0;
     return (
       <div className="space-y-6 p-1">
         <Button variant="ghost" onClick={() => setSelectedId(null)}><ArrowLeft className="mr-2 h-4 w-4" />All executions</Button>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <PageTitle title={`${detail.deployment_name} · v${detail.deployment_version}`} description={`${detail.id} · Started ${formatDate(detail.triggered_at)}`} />
-          <Badge variant="outline" className={stateStyle[detail.state] ?? stateStyle.PENDING}>{statusLabel(detail.state)}</Badge>
+        <div>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-semibold tracking-tight">{detail.deployment_name} · v{detail.deployment_version}</h1>
+            <Badge variant="outline" className={`${stateStyle[detail.state] ?? stateStyle.PENDING} ${detail.state === "COMPLETED_WITH_ERRORS" ? "px-3 py-1 text-base" : ""}`}>{statusLabel(detail.state)}</Badge>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">{detail.id} · Started {formatDate(detail.triggered_at)}</p>
         </div>
 
         <section className="rounded-xl border bg-card p-5 shadow-sm">
@@ -237,8 +243,20 @@ export default function DeploymentExecutions() {
             <TypeBadge type={detail.deployment_type} />
           </div>
           <div className="mt-5">
-            <div className="mb-2 flex justify-between text-sm"><span>IoT Edge deployment progress</span><span className="font-medium">{detail.pending + detail.queued} awaiting application of {detail.total_devices} devices</span></div>
-            <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-slate-400" style={{ width: `${detail.total_devices ? Math.round(((detail.pending + detail.queued) / detail.total_devices) * 100) : 0}%` }} /></div>
+            <div className="mb-2 flex justify-between text-sm">
+              <span>IoT Edge deployment progress</span>
+              <span className="font-medium">{completed} of {detail.total_devices} devices completed</span>
+            </div>
+            <div
+              className="h-2 overflow-hidden rounded-full bg-muted"
+              role="progressbar"
+              aria-label="Completed devices"
+              aria-valuemin={0}
+              aria-valuemax={Math.max(detail.total_devices, 1)}
+              aria-valuenow={completed}
+            >
+              <div className="h-full rounded-full bg-vibrant-blue transition-[width]" style={{ width: `${completionPercent}%` }} />
+            </div>
           </div>
           <div className="mt-4 flex flex-wrap gap-2 text-xs">
             <Badge variant="outline" className={stateStyle.APPLIED}>{detail.succeeded} applied</Badge>
@@ -280,11 +298,6 @@ export default function DeploymentExecutions() {
 
   return (
     <div className="space-y-6 p-1">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <PageTitle title="Deployment Executions" description="Review an IoT Edge deployment and target rule, then dispatch the selected version to matching devices." />
-        <Button onClick={openDialog}><Plus className="mr-2 h-4 w-4" />New execution</Button>
-      </div>
-
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Total executions" value={String(runsResponse?.total ?? 0)} caption="Saved rollout records" icon={<Rocket className="h-4 w-4" />} tone="blue" />
         <StatCard label="Active rollouts" value={String(activeRuns)} caption="Queued, submitting, or awaiting device reports" icon={<Clock3 className="h-4 w-4" />} tone="violet" />
@@ -293,9 +306,11 @@ export default function DeploymentExecutions() {
       </div>
 
       <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b bg-gradient-to-r from-slate-50 to-white px-5 py-4">
-          <div><h2 className="font-semibold">Recent executions</h2><p className="mt-1 text-sm text-muted-foreground">Select an execution to inspect its snapshotted device list.</p></div>
-          <div className="relative w-full sm:w-72"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input className="pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search deployments or rules" aria-label="Search executions" /></div>
+        <div className="border-b bg-gradient-to-r from-slate-50 to-white px-5 py-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full sm:w-72"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input className="pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search deployments or rules" aria-label="Search executions" /></div>
+            <Button onClick={openDialog}><Plus className="mr-2 h-4 w-4" />New execution</Button>
+          </div>
         </div>
         <Table>
           <TableHeader><TableRow className="bg-muted/30"><TableHead>Execution</TableHead><TableHead>Deployment</TableHead><TableHead>Target rule</TableHead><TableHead>Applied</TableHead><TableHead>Failed</TableHead><TableHead>Pending</TableHead><TableHead>Queued</TableHead><TableHead>Started</TableHead><TableHead>Status</TableHead><TableHead className="w-12" /></TableRow></TableHeader>

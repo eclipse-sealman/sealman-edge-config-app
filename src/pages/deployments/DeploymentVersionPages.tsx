@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Eye, PackageSearch, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, Eye, PackageSearch, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "react-toastify";
 import PageTitle from "@/components/Typography/PageTitle";
 import { Button } from "@/components/ui/button";
@@ -474,6 +474,46 @@ function Section({ title, description, action, children }: { title: string; desc
   return <section className="space-y-4 rounded-xl border bg-card p-5 shadow-sm"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">{title}</h2>{description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}</div>{action}</div>{children}</section>;
 }
 
+function ReadOnlyModule({ module, index }: { module: Module; index: number }) {
+  return (
+    <details open className="rounded-lg border">
+      <summary className="cursor-pointer list-none bg-muted/40 px-3 py-2 font-medium">
+        <span>{module.name || `Module ${index + 1}`}</span>
+        <span className="ml-2 text-xs font-normal text-muted-foreground">{module.image}</span>
+      </summary>
+      <div className="grid gap-4 p-4 md:grid-cols-2">
+        <div><p className="text-xs text-muted-foreground">Name</p><p className="mt-1 font-medium">{module.name || "—"}</p></div>
+        <div><p className="text-xs text-muted-foreground">Image</p><p className="mt-1 break-all font-mono text-sm">{module.image || "—"}</p></div>
+        <div><p className="text-xs text-muted-foreground">Restart policy</p><p className="mt-1">{module.restart_policy}</p></div>
+        <div><p className="text-xs text-muted-foreground">Status</p><p className="mt-1">{module.status}</p></div>
+        <div><p className="text-xs text-muted-foreground">Image pull policy</p><p className="mt-1">{module.image_pull_policy}</p></div>
+        <div><p className="text-xs text-muted-foreground">Startup order</p><p className="mt-1">{module.startup_order ?? "—"}</p></div>
+        <div className="space-y-2 md:col-span-2">
+          <h3 className="text-xs font-medium text-muted-foreground">Environment</h3>
+          {Object.keys(module.env).length ? (
+            <dl className="divide-y rounded-md border">
+              {Object.entries(module.env).map(([key, value]) => (
+                <div key={key} className="grid gap-1 px-3 py-2 text-sm sm:grid-cols-[minmax(10rem,1fr)_2fr]">
+                  <dt className="font-mono text-xs">{key}</dt>
+                  <dd className="break-all">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : <p className="text-sm text-muted-foreground">No environment variables.</p>}
+        </div>
+        <div className="space-y-1">
+          <h3 className="text-xs font-medium text-muted-foreground">Create options (Docker JSON)</h3>
+          <pre className="max-h-72 overflow-auto rounded-md bg-muted p-3 text-xs">{JSON.stringify(module.create_options, null, 2)}</pre>
+        </div>
+        <div className="space-y-1">
+          <h3 className="text-xs font-medium text-muted-foreground">Desired properties (module twin JSON)</h3>
+          <pre className="max-h-72 overflow-auto rounded-md bg-muted p-3 text-xs">{JSON.stringify(module.desired_properties, null, 2)}</pre>
+        </div>
+      </div>
+    </details>
+  );
+}
+
 function useDeploymentData(id: number) {
   const definitions = useQuery({ queryKey: ["deployment-definitions"], queryFn: edgeConfigApi.getDeploymentDefinitions });
   const versions = useQuery({ queryKey: ["deployment-versions", id], queryFn: () => edgeConfigApi.getDeploymentVersions(id) });
@@ -486,6 +526,26 @@ export function DeploymentDetail() {
   const id = Number(deploymentId);
   const navigate = useNavigate();
   const { definitions, versions, deployment } = useDeploymentData(id);
+  const queryClient = useQueryClient();
+  const [editOpen, setEditOpen] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const updateMutation = useMutation({
+    mutationFn: () => {
+      if (!deployment) throw new Error("Deployment definition is not loaded");
+      return edgeConfigApi.updateDeploymentDefinition(id, {
+        name: editName.trim(),
+        description: editDescription.trim() || null,
+        deployment_type: deployment.deployment_type,
+      });
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["deployment-definitions"] });
+      toast.success("Deployment definition updated");
+      setEditOpen(false);
+    },
+    onError: (error) => toast.error(`Could not update the deployment definition: ${getErrorMessage(error)}`),
+  });
   if (!Number.isInteger(id) || id < 1) return <ErrorState title="Invalid deployment" />;
   if (definitions.isLoading || versions.isLoading) return <LoadingState label="Loading deployment versions..." />;
   if (definitions.isError || versions.isError) return <ErrorState title="Could not load this deployment" onRetry={() => { void definitions.refetch(); void versions.refetch(); }} />;
@@ -494,7 +554,22 @@ export function DeploymentDetail() {
   return (
     <div className="space-y-6 p-1">
       <Button variant="ghost" onClick={() => navigate("/deployments/management")}><ArrowLeft className="mr-2 h-4 w-4" />All definitions</Button>
-      <PageTitle title={deployment.name} description={deployment.description || "Deployment definition"} />
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">{deployment.name}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{deployment.description || "Deployment definition"}</p>
+        </div>
+        <Button
+          variant="outline"
+          onClick={() => {
+            setEditName(deployment.name);
+            setEditDescription(deployment.description ?? "");
+            setEditOpen(true);
+          }}
+        >
+          <Pencil className="mr-2 h-4 w-4" />Edit
+        </Button>
+      </div>
       <Section title="Versions" description="Versions are immutable. Change a definition by saving a new version; existing versions remain available.">
         {versionList.length ? <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left text-muted-foreground"><th className="p-3">Version</th><th className="p-3">Change note</th><th className="p-3">{deployment.deployment_type === "IOTEDGE" ? "Modules" : "Services"}</th><th className="p-3">Created</th><th className="p-3 text-right">Show</th></tr></thead><tbody>
           {versionList.map((version) => {
@@ -507,6 +582,30 @@ export function DeploymentDetail() {
         </tbody></table></div> : <p className="py-8 text-center text-sm text-muted-foreground">No versions yet. Create the first version to define modules or services.</p>}
         <div className="flex justify-end"><Button onClick={() => navigate(`/deployments/management/${id}/versions/new`)}><Plus className="mr-2 h-4 w-4" />{versionList.length ? "New version" : "Add version 1"}</Button></div>
       </Section>
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Edit deployment definition</DialogTitle>
+            <DialogDescription>Update the name or description. Existing deployment versions are unchanged.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label htmlFor="edit-deployment-name">Name</Label>
+              <Input id="edit-deployment-name" value={editName} onChange={(event) => setEditName(event.target.value)} maxLength={200} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-deployment-description">Description <span className="font-normal text-muted-foreground">(optional)</span></Label>
+              <Textarea id="edit-deployment-description" value={editDescription} onChange={(event) => setEditDescription(event.target.value)} rows={3} maxLength={2000} />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setEditOpen(false)}>Cancel</Button>
+            <Button disabled={!editName.trim() || updateMutation.isPending} onClick={() => updateMutation.mutate()}>
+              {updateMutation.isPending ? "Saving..." : "Save changes"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -682,13 +781,53 @@ export function DeploymentVersionPreview() {
   const selected = ((versions.data ?? []) as DeploymentVersion[]).find((item) => item.version === versionNumber);
   if (!selected) return <ErrorState title="Deployment version not found" />;
   const edge = deployment.deployment_type === "IOTEDGE";
+  const edgeDefinition = edge ? selected.definition as EdgeDefinition : undefined;
+  const routes = Object.entries(edgeDefinition?.runtime?.routes ?? {});
+  const definitionSummary = (
+    <dl className="space-y-4 text-sm">
+      <div><dt className="text-muted-foreground">Name</dt><dd className="mt-1 font-medium">{deployment.name}</dd></div>
+      <div><dt className="text-muted-foreground">Type</dt><dd className="mt-1 font-medium">{edge ? "IoT Edge · IoT Hub" : "Docker Compose"}</dd></div>
+      <div><dt className="text-muted-foreground">Description</dt><dd className="mt-1">{deployment.description || "—"}</dd></div>
+      <div><dt className="text-muted-foreground">Version</dt><dd className="mt-1 font-medium">v{selected.version}</dd></div>
+      <div><dt className="text-muted-foreground">Change note</dt><dd className="mt-1">{selected.change_note || "—"}</dd></div>
+      <div><dt className="text-muted-foreground">Created</dt><dd className="mt-1">{formatDate(selected.created_at)}</dd></div>
+      <div><dt className="text-muted-foreground">Content hash</dt><dd className="mt-1 break-all font-mono text-xs">{selected.content_hash}</dd></div>
+    </dl>
+  );
   return (
     <div className="space-y-6 p-1">
       <Button variant="ghost" onClick={() => navigate(`/deployments/management/${id}`)}><ArrowLeft className="mr-2 h-4 w-4" />Back to versions</Button>
-      <PageTitle title={`${deployment.name} · v${selected.version}`} description={`${selected.change_note} · ${formatDate(selected.created_at)}`} />
-      <Section title={edge ? "IoT Edge manifest definition" : "Docker Compose definition"} description={`Content hash: ${selected.content_hash}`}>
-        <pre className="max-h-[75vh] overflow-auto rounded-lg bg-slate-950 p-4 text-xs text-emerald-200">{edge ? JSON.stringify(edgeManifest(selected.definition as EdgeDefinition), null, 2) : composeYaml((selected.definition as ComposeDefinition).services)}</pre>
-      </Section>
+      {edge && edgeDefinition ? (
+        <div className="grid items-start gap-5 xl:grid-cols-2">
+          <div className="space-y-5">
+            <Section title="Deployment definition">{definitionSummary}</Section>
+            <Section title={`Modules (${edgeDefinition.modules.length})`} description="Read-only module configuration for this immutable version.">
+              {edgeDefinition.modules.length ? (
+                <div className="space-y-3">
+                  {edgeDefinition.modules.map((module, index) => <ReadOnlyModule key={`${module.name}-${index}`} module={module} index={index} />)}
+                </div>
+              ) : <p className="rounded-lg border border-dashed py-6 text-center text-sm text-muted-foreground">No modules in this version.</p>}
+            </Section>
+            <Section title="IoT Edge routes">
+              {routes.length ? (
+                <dl className="divide-y rounded-md border">
+                  {routes.map(([name, route]) => <div key={name} className="grid gap-1 px-3 py-2 text-sm sm:grid-cols-[minmax(8rem,1fr)_2fr]"><dt className="font-medium">{name}</dt><dd className="break-all font-mono text-xs">{route}</dd></div>)}
+                </dl>
+              ) : <p className="text-sm text-muted-foreground">No routes configured.</p>}
+            </Section>
+          </div>
+          <Section title="IoT Edge manifest definition">
+            <pre className="max-h-[78vh] min-h-96 overflow-auto rounded-lg bg-slate-950 p-4 text-xs text-emerald-200">{JSON.stringify(edgeManifest(edgeDefinition), null, 2)}</pre>
+          </Section>
+        </div>
+      ) : (
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(16rem,0.8fr)_minmax(0,1.8fr)]">
+          <Section title="Deployment definition">{definitionSummary}</Section>
+          <Section title="Docker Compose definition">
+            <pre className="max-h-[75vh] min-h-96 overflow-auto rounded-lg bg-slate-950 p-4 text-xs text-emerald-200">{composeYaml((selected.definition as ComposeDefinition).services)}</pre>
+          </Section>
+        </div>
+      )}
     </div>
   );
 }

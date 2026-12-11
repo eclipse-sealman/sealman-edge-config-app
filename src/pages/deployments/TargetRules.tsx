@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CirclePlus, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "react-toastify";
-import PageTitle from "@/components/Typography/PageTitle";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -126,6 +125,8 @@ export default function TargetRules() {
     const search = deviceSearch.trim().toLowerCase();
     return search ? matchingDevices.filter((device) => device.device_id.toLowerCase().includes(search)) : matchingDevices;
   }, [deviceSearch, matchingDevices]);
+  const allFilteredDevicesIncluded = filteredDevices.length > 0
+    && filteredDevices.every((device) => !excludedIds.includes(device.device_id));
 
   const closeDialog = () => {
     setDialogOpen(false);
@@ -159,6 +160,12 @@ export default function TargetRules() {
       ? current.filter((value) => value !== deviceId)
       : [...current, deviceId]);
   };
+  const setFilteredDevicesIncluded = (included: boolean) => {
+    const filteredIds = new Set(filteredDevices.map((device) => device.device_id));
+    setExcludedIds((current) => included
+      ? current.filter((deviceId) => !filteredIds.has(deviceId))
+      : [...new Set([...current, ...filteredIds])]);
+  };
 
   if (rulesQuery.isLoading || valuesQuery.isLoading) return <LoadingState label="Loading target rules..." />;
   if (rulesQuery.isError || valuesQuery.isError) {
@@ -171,16 +178,8 @@ export default function TargetRules() {
 
   return (
     <div className="space-y-6 p-1">
-      <PageTitle
-        title="Target Rules"
-        description="Build reusable device groups from current device, endpoint, and service values."
-      />
       <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b bg-gradient-to-r from-slate-50 to-white px-5 py-4">
-          <div>
-            <h2 className="font-semibold">Reusable target rules</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Rules are independent of deployment definitions and can be reused.</p>
-          </div>
           <Button onClick={openNew}><Plus className="mr-2 h-4 w-4" />New target rule</Button>
         </div>
         {rules.length ? (
@@ -309,18 +308,32 @@ export default function TargetRules() {
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                   <h3 className="font-medium">Matching devices <span className="text-muted-foreground">({matchingDevices.length})</span></h3>
-                  <p className="text-xs text-muted-foreground">Maintenance-mode devices are skipped from new executions. Uncheck devices to exclude them from this rule.</p>
+                  <p className="text-xs text-muted-foreground">Maintenance-mode devices are skipped from new executions. Include all/Exclude all apply to the currently visible devices.</p>
                 </div>
-                <div className="relative w-full sm:w-64">
-                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input className="pl-9" value={deviceSearch} onChange={(event) => setDeviceSearch(event.target.value)} placeholder="Filter device IDs" aria-label="Filter matching devices" />
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                  <div className="relative w-full sm:w-64">
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input className="pl-9" value={deviceSearch} onChange={(event) => setDeviceSearch(event.target.value)} placeholder="Filter device IDs" aria-label="Filter matching devices" />
+                  </div>
                 </div>
               </div>
               <div className="max-h-64 overflow-auto rounded-lg border">
                 {filteredDevices.length ? (
                   <Table>
                     <TableHeader className="sticky top-0 bg-background">
-                      <TableRow><TableHead className="w-12">Include</TableHead><TableHead>Device</TableHead><TableHead>Location</TableHead><TableHead>Type</TableHead><TableHead>Services</TableHead><TableHead>Status</TableHead></TableRow>
+                      <TableRow>
+                        <TableHead className="w-12">
+                          <input
+                            type="checkbox"
+                            aria-label={allFilteredDevicesIncluded ? "Exclude all visible devices" : "Include all visible devices"}
+                            title={allFilteredDevicesIncluded ? "Uncheck all visible devices" : "Check all visible devices"}
+                            checked={allFilteredDevicesIncluded}
+                            disabled={!filteredDevices.length}
+                            onChange={() => setFilteredDevicesIncluded(!allFilteredDevicesIncluded)}
+                          />
+                        </TableHead>
+                        <TableHead>Device</TableHead><TableHead>Location</TableHead><TableHead>Type</TableHead><TableHead>Services</TableHead><TableHead>Status</TableHead>
+                      </TableRow>
                     </TableHeader>
                     <TableBody>
                       {filteredDevices.map((device) => {
