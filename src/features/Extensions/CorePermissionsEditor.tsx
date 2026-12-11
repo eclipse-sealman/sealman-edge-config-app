@@ -1,28 +1,28 @@
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { PERMISSION_KEYS } from "@/features/authorization/permissions/permission-keys";
-
-/** The permissions the API lets an extension hold (EXTENSION_GRANTABLE_PERMISSIONS in the API). */
-const GRANTABLE: { name: string; label: string }[] = [
-  { name: PERMISSION_KEYS.DEVICE_READ, label: "Read all devices" },
-  { name: PERMISSION_KEYS.DEVICE_ENDPOINT_READ, label: "Read the endpoints of all devices" },
-];
-const GRANTABLE_NAMES = GRANTABLE.map((p) => p.name);
+import type { GrantableCorePermission } from "./types";
 
 interface CorePermissionsEditorProps {
   /** Undefined: the manifest does not set the field. */
   value: string[] | undefined;
   onChange: (value: string[]) => void;
+  /** The core permissions this installation permits for extensions (`GET /extensions/core-permissions`).
+   * Undefined: not loaded. */
+  grantable: GrantableCorePermission[] | undefined;
 }
 
-/** What the extension itself may read from core when it calls the internal app with its
- * internal key. This is not the same as "RBAC actions", which users need to call the extension. */
-export function CorePermissionsEditor({ value, onChange }: CorePermissionsEditorProps) {
+/** What the extension itself may do in core when it calls the internal app with its internal
+ * key. This is not the same as "RBAC actions", which users need to call the extension. */
+export function CorePermissionsEditor({ value, onChange, grantable }: CorePermissionsEditorProps) {
   const selected = value ?? [];
-  // A pasted manifest can hold a name the API does not grant. Show it, so it can be removed.
+  const permitted = grantable ?? [];
+  const permittedNames = permitted.map((p) => p.name);
+  // A stored or pasted name that the installation does not permit: show it, so it can be removed.
   const options = [
-    ...GRANTABLE,
-    ...selected.filter((name) => !GRANTABLE_NAMES.includes(name)).map((name) => ({ name, label: "The API does not grant this permission to an extension" })),
+    ...permitted,
+    ...selected
+      .filter((name) => !permittedNames.includes(name))
+      .map((name) => ({ name, description: grantable ? "This installation does not permit it for an extension" : "" })),
   ];
 
   function toggle(name: string, on: boolean) {
@@ -36,6 +36,12 @@ export function CorePermissionsEditor({ value, onChange }: CorePermissionsEditor
       <p className="text-xs text-muted-foreground">
         The extension holds these permissions when it calls core with its internal key. They have no device scope.
       </p>
+      {grantable && permitted.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          This installation permits no core permission for extensions. The operator sets the limit with{" "}
+          <span className="font-mono text-xs">EXTENSIONS_GRANTABLE_PERMISSIONS</span>.
+        </p>
+      )}
       {options.map((option) => {
         const id = `core-permission-${option.name}`;
         return (
@@ -43,7 +49,7 @@ export function CorePermissionsEditor({ value, onChange }: CorePermissionsEditor
             <Switch id={id} checked={selected.includes(option.name)} onCheckedChange={(on) => toggle(option.name, on)} />
             <Label htmlFor={id} className="font-normal">
               <span className="font-mono text-xs">{option.name}</span>
-              <span className="text-muted-foreground"> - {option.label}</span>
+              {option.description && <span className="text-muted-foreground"> - {option.description}</span>}
             </Label>
           </div>
         );
