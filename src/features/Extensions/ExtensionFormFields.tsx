@@ -1,6 +1,7 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ActionsEditor } from "./ActionsEditor";
+import { CorePermissionsEditor } from "./CorePermissionsEditor";
 import { RoutesEditor } from "./RoutesEditor";
 import { PanelsEditor } from "./PanelsEditor";
 import { UpstreamsEditor } from "./UpstreamsEditor";
@@ -68,6 +69,11 @@ export function ExtensionFormFields({ draft, onChange, nameLocked, submitAttempt
       <section>
         <SectionLabel>RBAC actions</SectionLabel>
         <ActionsEditor actions={draft.actions} onChange={(actions) => onChange({ ...draft, actions })} />
+      </section>
+
+      <section>
+        <SectionLabel>Core permissions</SectionLabel>
+        <CorePermissionsEditor value={draft.core_permissions} onChange={(core_permissions) => onChange({ ...draft, core_permissions })} />
       </section>
 
       <section>

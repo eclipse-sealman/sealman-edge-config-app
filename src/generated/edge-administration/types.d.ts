@@ -2707,6 +2707,8 @@ export interface components {
             /** Routes */
             routes: components["schemas"]["RouteDetail"][];
             ui?: components["schemas"]["ExtensionUi"] | null;
+            /** Core Permissions */
+            core_permissions?: string[];
             /**
              * Enabled
              * @default false
@@ -2749,6 +2751,8 @@ export interface components {
             /** Routes */
             routes: components["schemas"]["RouteSpec"][];
             ui?: components["schemas"]["ExtensionUi"] | null;
+            /** Core Permissions */
+            core_permissions?: string[];
         };
         /**
          * ExtensionUi
@@ -4746,6 +4750,8 @@ export interface components {
             /** Routes */
             routes: components["schemas"]["RouteDetail"][];
             ui?: components["schemas"]["ExtensionUi"] | null;
+            /** Core Permissions */
+            core_permissions?: string[];
             /**
              * Enabled
              * @default false
