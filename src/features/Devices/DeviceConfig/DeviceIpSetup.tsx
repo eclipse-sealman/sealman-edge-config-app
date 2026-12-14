@@ -201,7 +201,6 @@ function InterfaceForm({ config, desiredConfig, ifaceChanges, interfaceName, han
           className={cn(
             "inline-flex self-start rounded-md border bg-muted p-1 text-sm",
             ifaceChanges.fields.has("dhcp") && CHANGED_FIELD_CLASS,
-            isEdited("dhcp") && DIRTY_FIELD_CLASS,
           )}
         >
           {[

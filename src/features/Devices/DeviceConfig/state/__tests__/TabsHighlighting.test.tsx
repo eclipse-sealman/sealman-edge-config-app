@@ -6,16 +6,22 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DeviceConfigState } from "@/api/edgeConfig/deviceConfigState";
 import DeviceIpSetup from "../../DeviceIpSetup";
+import { Cellular } from "../../DeviceCellularConfig";
+import { ActivateConfigButton } from "../../ActivateConfigButton";
 import PortForwardingConfig from "../../PortForwardingConfig/PortForwardingConfig";
 import PortForwardingConfigProvider from "../../PortForwardingConfig/provider";
 import { usePortForwardingConfig } from "../../PortForwardingConfig/useContext";
 import DeviceNatConfigRulesProvider from "../../NatConfig/provider";
 import NatRules from "../../NatConfig/NatRules";
 import { DeviceConfigStateProvider } from "../DeviceConfigStateProvider";
-import { DeviceConfigStateGate } from "../DeviceConfigStatusPanel";
+import DeviceConfigStatusPanel, { DeviceConfigStateGate } from "../DeviceConfigStatusPanel";
 import { change, makeState } from "./fixtures";
 
-const api = vi.hoisted(() => ({ getDeviceConfigState: vi.fn(), getDeviceCmdStatus: vi.fn(), putDeviceConfigDesiredPortForwarding: vi.fn() }));
+const api = vi.hoisted(() => ({
+  getDeviceConfigState: vi.fn(), getDeviceCmdStatus: vi.fn(),
+  putDeviceConfigDesiredPortForwarding: vi.fn(), putDeviceConfigDesiredCellular: vi.fn(),
+  postDeviceConfigActivate: vi.fn(),
+}));
 vi.mock("@/api/edgeConfig/edgeConfigApi", () => ({ edgeConfigApi: api, edgeConfigApiInstance: {} }));
 vi.mock("@/generated/edge-administration/hooks/devices/useGetDevice", () => ({ default: () => ({ data: undefined }) }));
 vi.mock("@/generated/edge-administration/hooks/useGetSmartEmsStatus", () => ({ default: () => ({ data: { deviceFirmwareVersion: "2.0.0" }, isLoading: false }) }));
@@ -168,12 +174,79 @@ describe("Device config tabs on server state", () => {
           change({ path: "lan3.dhcp", change: "modified", old: false, new: true }),
         ],
       });
+
       mount(state, <DeviceIpSetup />);
       const ip = await screen.findByLabelText(/IP address/);
       expect(ip.className).toContain(YELLOW);
       expect(ip).toHaveAttribute("title", "Currently on device: 10.0.0.1");
       expect(screen.getByRole("radiogroup", { name: "LAN3 IP configuration" }).closest("[data-changed]")).not.toBeNull();
       expect(screen.getByRole("radiogroup", { name: "LAN2 IP configuration" }).closest("[data-changed]")).toBeNull();
+    });
+  });
+
+  describe("cellular", () => {
+    it("requires another Activate click to include newer saved settings in a waiting activation", async () => {
+      const waiting = makeState("applying");
+      waiting.sections.cellular.desired.cellular = true;
+      waiting.apply = {
+        ...waiting.apply, status: "applying", phase: "waiting", next_poll_at: "2099-01-01T00:00:00Z",
+      };
+      const saved = structuredClone(waiting);
+      saved.sections.cellular.desired.interface.apn = "new-apn";
+      saved.sections.cellular.changed = true;
+      saved.sections.cellular.changes = [change({ path: "interface.apn", field: "apn", change: "modified" })];
+      saved.apply.has_newer_changes = true;
+      api.putDeviceConfigDesiredCellular.mockResolvedValue({ ...saved, saved_section: "cellular" });
+      const replacement = structuredClone(saved);
+      replacement.apply.has_newer_changes = false;
+      api.postDeviceConfigActivate.mockResolvedValue({
+        ...replacement, replaced_waiting: true, apply_now_triggered: false, apply_now_error: null,
+      });
+      mount(waiting, <><ActivateConfigButton /><DeviceConfigStatusPanel /><Cellular /></>);
+      const apn = await screen.findByLabelText("APN");
+      const activate = screen.getByRole("button", { name: /Activate Config/ });
+      expect(activate).toBeDisabled();
+      await userEvent.type(apn, "new-apn");
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(activate).toBeEnabled());
+      expect(api.postDeviceConfigActivate).not.toHaveBeenCalled();
+      expect(screen.getByText(/Newer saved changes are not included yet/)).toBeInTheDocument();
+      await userEvent.click(activate);
+      await waitFor(() => expect(api.postDeviceConfigActivate).toHaveBeenCalledWith("dev-1", { applyNow: true }));
+      await waitFor(() => expect(screen.queryByText(/Newer saved changes are not included yet/)).not.toBeInTheDocument());
+      expect(activate).toBeDisabled();
+      expect(apn).toHaveValue("new-apn");
+    });
+
+    it("marks saved unapplied fields and keeps unsaved edits distinct until saving", async () => {
+      const state = makeState("unapplied_changes", {}, {
+        cellular: [change({ path: "interface.apn", change: "modified", field: "apn", old: "old-apn", new: "new-apn" })],
+      });
+      state.sections.cellular.desired.cellular = true;
+      state.sections.cellular.desired.interface.apn = "new-apn";
+      const saved = structuredClone(state);
+      saved.sections.cellular.desired.interface.username = "user";
+      saved.sections.cellular.changes.push(change({ path: "interface.username", field: "username", change: "modified" }));
+      api.putDeviceConfigDesiredCellular.mockResolvedValue({ ...saved, saved_section: "cellular" });
+      mount(state, <Cellular />);
+      const apn = await screen.findByLabelText("APN");
+      expect(apn).toHaveValue("new-apn");
+      expect(apn.className).toContain(YELLOW);
+      expect(apn.closest("[data-changed]")).not.toBeNull();
+      const username = screen.getByLabelText("Username");
+      await userEvent.type(username, "user");
+      expect(username.className).toContain("border-dashed");
+      expect(username.className).not.toContain(YELLOW);
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(api.putDeviceConfigDesiredCellular).toHaveBeenCalledWith("dev-1", saved.sections.cellular.desired.interface));
+      await waitFor(() => expect(username.className).toContain(YELLOW));
+      expect(username.className).not.toContain("border-dashed");
+    });
+
+    it("does not offer a cellular form when the device has no modem", async () => {
+      mount(makeState(), <Cellular />);
+      expect(await screen.findByText("This device has no cellular interface.")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
     });
   });
 });

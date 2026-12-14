@@ -5,7 +5,7 @@
 export const deviceConfigMessages = {
   banner: {
     upToDate: {
-      title: "All changes are up to date.",
+      title: "All synced up",
       description: "Your device configuration is in sync.",
     },
     unapplied: {
@@ -14,13 +14,20 @@ export const deviceConfigMessages = {
     },
     applying: {
       title: "Currently applying configuration...",
-      description: "You can continue to edit and save. Those changes will be applied with the next activation.",
+      description: "The device command is pending. Waiting for the device to report success or an error.",
       newerChanges: "You have newer saved changes that are not part of this activation.",
+    },
+    waiting: {
+      title: "Waiting for the device to start applying",
+      description: "Your activated configuration is ready. The device has not started applying it yet.",
+      newerChanges: "Newer saved changes are not included yet. Click Activate Config again to replace the waiting configuration without restarting the timer.",
+      triggering: "Immediate apply requested. Waiting for the device command to become pending...",
     },
     failed: {
       title: "Configuration activation failed",
       writePhase: "The configuration could not be written to the device management system. Nothing was activated.",
       devicePhase: "The device could not apply the configuration. The previous working configuration was restored.",
+      devicePhaseUnconfirmed: "The device could not apply the configuration. Restoration of the previous configuration could not be confirmed.",
       unknownPhase: "The configuration could not be activated.",
       details: "Details",
       commandStatus: (status: string) => `Device command status: ${status}`,
@@ -32,9 +39,9 @@ export const deviceConfigMessages = {
   },
   actions: {
     activate: "Activate Config",
-    activateAndApplyNow: "Activate and apply now",
     retry: "Retry",
     applyNow: "Apply now",
+    waitingForCommand: "Waiting for device...",
     save: "Save",
     cancel: "Cancel",
     activateAnyway: "Activate anyway",
@@ -48,8 +55,8 @@ export const deviceConfigMessages = {
     description: "You have edits that are not saved. They will not be activated. Save them first or continue?",
   },
   countdown: {
-    label: (remaining: string) => `The device applies the configuration within about ${remaining}`,
-    waiting: "Waiting for the device to apply the configuration...",
+    label: (remaining: string) => `Next scheduled device check in about ${remaining}`,
+    waiting: "Waiting for the device to check in. Applying has not started yet.",
     lessThanAMinute: "less than a minute",
     minutes: (minutes: number) => `${minutes} min`,
     hoursMinutes: (hours: number, minutes: number) => (minutes === 0 ? `${hours} h` : `${hours} h ${minutes} min`),
@@ -57,7 +64,9 @@ export const deviceConfigMessages = {
   toast: {
     saved: "Saved. Click Activate Config to apply it to the device.",
     applied: "Configuration applied",
-    activationStarted: "Configuration activation started.",
+    activationStarted: "Configuration activated. Waiting for the device to start applying.",
+    activationApplying: "The device has started applying the configuration.",
+    activationReplaced: "Waiting configuration updated with your latest saved changes. The scheduled check time is unchanged.",
     applyNowFailed: (error: string) =>
       `The configuration is activated but the device could not be triggered: ${error}. It will be applied at the next scheduled poll.`,
     activateFailed: (error: string) => `Could not activate the configuration: ${error}`,

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DeviceConfigState } from "@/api/edgeConfig/deviceConfigState";
@@ -33,6 +33,9 @@ const applying = (overrides: Partial<DeviceConfigState["apply"]> = {}) =>
   makeState("applying", {
     apply: {
       status: "applying",
+      phase: "waiting",
+      command_status: null,
+      trigger_requested: false,
       requested_at: "2026-01-01T11:50:00Z",
       written_at: "2026-01-01T11:55:00Z",
       last_seen_at: "2026-01-01T11:50:00Z",
@@ -53,9 +56,9 @@ describe("DeviceConfigBanner", () => {
   afterEach(() => vi.useRealTimers());
 
   it.each([
-    ["up_to_date", "device-config-banner-up-to-date", "All changes are up to date."],
+    ["up_to_date", "device-config-banner-up-to-date", "All synced up"],
     ["unapplied_changes", "device-config-banner-unapplied", "You have unapplied changes."],
-    ["applying", "device-config-banner-applying", "Currently applying configuration..."],
+    ["applying", "device-config-banner-waiting", "Waiting for the device to start applying"],
     ["failed", "device-config-banner-failed", "Configuration activation failed"],
   ] as const)("shows exactly one primary banner for %s", (state, testId, text) => {
     renderBanner(makeState(state));
@@ -64,7 +67,7 @@ describe("DeviceConfigBanner", () => {
   });
 
   it("shows the newer-changes line only while applying and when the server says so", () => {
-    renderBanner(applying({ has_newer_changes: true }));
+    renderBanner(applying({ has_newer_changes: true, phase: "applying" }));
     expect(screen.getByText("You have newer saved changes that are not part of this activation.")).toBeInTheDocument();
   });
 
@@ -94,7 +97,7 @@ describe("DeviceConfigBanner", () => {
 
     it("replaces the countdown while the device is offline", () => {
       renderBanner(applying(), { isOffline: true });
-      expect(screen.queryByText(/The device applies the configuration within/)).not.toBeInTheDocument();
+      expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
     });
   });
 
@@ -125,7 +128,7 @@ describe("DeviceConfigBanner", () => {
 
     it("explains a device failure and puts the error and rollback problems into the details", () => {
       renderBanner(failed("device", { rolled_back: false, rollback_error: "sems down" }));
-      expect(screen.getByText("The device could not apply the configuration. The previous working configuration was restored.")).toBeInTheDocument();
+      expect(screen.getByText("The device could not apply the configuration. Restoration of the previous configuration could not be confirmed.")).toBeInTheDocument();
       expect(screen.getByText("boom")).toBeInTheDocument();
       expect(screen.getByText("Device command status: error")).toBeInTheDocument();
       expect(screen.getByText("The previous configuration could not be confirmed as restored.")).toBeInTheDocument();
@@ -153,20 +156,34 @@ describe("DeviceConfigBanner", () => {
   describe("countdown", () => {
     it("shows the time left until the device contacts SEMS next with a progress bar", () => {
       renderBanner(applying());
-      expect(screen.getByText("The device applies the configuration within about 50 min")).toBeInTheDocument();
+      expect(screen.getByText("Next scheduled device check in about 50 min")).toBeInTheDocument();
       expect(screen.getByRole("progressbar")).toBeInTheDocument();
     });
 
     it("keeps waiting instead of erroring once the device is late", () => {
       renderBanner(applying({ next_poll_at: "2026-01-01T11:59:00Z" }));
-      expect(screen.getAllByText("Waiting for the device to apply the configuration...").length).toBeGreaterThan(0);
-      expect(screen.getByTestId("device-config-banner-applying")).toBeInTheDocument();
+      expect(screen.getByText("Waiting for the device to check in. Applying has not started yet.")).toBeInTheDocument();
+      expect(screen.getByTestId("device-config-banner-waiting")).toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(60000));
+      expect(screen.queryByText(/Next scheduled device check/)).not.toBeInTheDocument();
     });
 
     it("only waits, without a countdown, when the server has no time for the next contact", () => {
       renderBanner(applying({ last_seen_at: null, next_poll_at: null }));
-      expect(screen.getByText("Waiting for the device to apply the configuration...")).toBeInTheDocument();
+      expect(screen.getByText("Waiting for the device to check in. Applying has not started yet.")).toBeInTheDocument();
       expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    });
+
+    it("removes the countdown once the command is pending, even with a future poll time", () => {
+      renderBanner(applying({ phase: "applying", command_status: "pending" }));
+      expect(screen.getByTestId("device-config-banner-applying")).toHaveTextContent("The device command is pending.");
+      expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+      expect(screen.queryByText(/Next scheduled device check/)).not.toBeInTheDocument();
+    });
+
+    it("explains how newer saved changes replace the waiting configuration", () => {
+      renderBanner(applying({ has_newer_changes: true }));
+      expect(screen.getByText(/Click Activate Config again to replace the waiting configuration without restarting the timer/)).toBeInTheDocument();
     });
   });
 
@@ -180,6 +197,23 @@ describe("DeviceConfigBanner", () => {
     it("is not shown while applying when the cmd proxy is not connected", () => {
       renderBanner(applying(), { canApplyNow: false });
       expect(screen.queryByRole("button", { name: "Apply now" })).not.toBeInTheDocument();
+    });
+
+    it("shows a busy disabled action until the requested command becomes pending", async () => {
+      const { onApplyNow } = renderBanner(applying({ trigger_requested: true }), { canApplyNow: true, isApplyingNow: true });
+      const button = screen.getByRole("button", { name: "Waiting for device..." });
+      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute("aria-busy", "true");
+      await userEvent.dblClick(button);
+      expect(onApplyNow).not.toHaveBeenCalled();
+    });
+
+    it("keeps the banner action disabled once the command is pending", async () => {
+      const { onApplyNow } = renderBanner(applying({ phase: "applying", command_status: "pending" }), { canApplyNow: true });
+      const button = screen.getByRole("button", { name: "Apply now" });
+      expect(button).toBeDisabled();
+      await userEvent.click(button);
+      expect(onApplyNow).not.toHaveBeenCalled();
     });
 
     it.each(["up_to_date", "unapplied_changes", "failed"] as const)("is not shown in state %s", (state) => {

@@ -6,6 +6,7 @@ export function toState(response: DeviceConfigState): DeviceConfigState {
   delete state.saved_section;
   delete state.apply_now_triggered;
   delete state.apply_now_error;
+  delete state.replaced_waiting;
   return state as unknown as DeviceConfigState;
 }
 

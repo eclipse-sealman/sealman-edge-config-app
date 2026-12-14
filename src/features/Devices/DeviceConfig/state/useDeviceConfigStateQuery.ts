@@ -32,6 +32,7 @@ export function useCmdProxyStatus(deviceId: string, enabled: boolean) {
     queryKey: ["deviceCmdProxyStatus", deviceId],
     enabled: enabled && Boolean(deviceId),
     staleTime: 0,
+    refetchInterval: APPLYING_POLL_INTERVAL_MS,
     queryFn: async () => {
       try {
         const response = await edgeConfigApi.getDeviceCmdStatus(deviceId);

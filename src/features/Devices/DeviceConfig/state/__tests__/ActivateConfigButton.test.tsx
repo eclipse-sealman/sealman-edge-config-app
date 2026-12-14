@@ -18,7 +18,7 @@ const applyNow = vi.fn();
 function renderWithState(state: DeviceConfigStatus, overrides: Partial<DeviceConfigStateContextValue> = {}, ui = <ActivateConfigButton />) {
   const value = {
     deviceId: "dev-1",
-    config: makeState(state, state === "applying" ? { apply: { ...makeState().apply, status: "applying", next_poll_at: "2099-01-01T00:00:00Z", written_at: "2098-12-31T23:00:00Z" } } : {}),
+    config: makeState(state, state === "applying" ? { apply: { ...makeState().apply, status: "applying", phase: "waiting", next_poll_at: "2099-01-01T00:00:00Z", written_at: "2098-12-31T23:00:00Z" } } : {}),
     isLoading: false,
     error: undefined,
     refetch: vi.fn(),
@@ -104,11 +104,21 @@ describe("ActivateConfigButton", () => {
     });
   });
 
-  describe("Activate and apply now", () => {
-    it("is offered for unapplied changes when the cmd proxy is connected", async () => {
+  describe("single activation action", () => {
+    it("shows only one activation action even when cmd proxy is connected", async () => {
       renderWithState("unapplied_changes", { cmdProxyConnected: true });
-      await userEvent.click(screen.getByRole("button", { name: "Activate and apply now" }));
-      expect(activate).toHaveBeenCalledWith({ applyNow: true });
+      expect(screen.getAllByRole("button")).toHaveLength(1);
+      await userEvent.click(screen.getByRole("button", { name: /Activate Config/ }));
+      expect(activate).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(["waiting", "applying"] as const)("allows replacing newer saved changes only while waiting (%s)", (phase) => {
+      renderWithState("applying", {
+        config: makeState("applying", { apply: { ...makeState().apply, status: "applying", phase, has_newer_changes: true } }),
+      });
+      const button = screen.getByRole("button", { name: /Activate Config/ });
+      if (phase === "waiting") expect(button).toBeEnabled();
+      else expect(button).toBeDisabled();
     });
 
     it("is not offered when the cmd proxy is not connected or in other states", () => {

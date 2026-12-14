@@ -1,4 +1,6 @@
 import type {
+  CellularInterfaceConfig,
+  CellularSectionConfig,
   DeviceConfigIface,
   DeviceConfigSectionConfigs,
   DeviceConfigSectionName,
@@ -28,6 +30,7 @@ export interface SectionForms {
   lan: LanForm;
   nat: NatSectionConfig;
   port_forwarding: PortForwardingConfig;
+  cellular: CellularInterfaceConfig;
 }
 
 export type SectionPayloads = DeviceConfigSectionConfigs;
@@ -83,12 +86,14 @@ const toForm: { [S in DeviceConfigSectionName]: (desired: DeviceConfigSectionCon
   lan: lanToForm,
   nat: natToForm,
   port_forwarding: portForwardingToForm,
+  cellular: (desired: CellularSectionConfig) => ({ ...desired.interface }),
 };
 
 const toPayload: { [S in DeviceConfigSectionName]: (form: SectionForms[S]) => SectionPayloads[S] } = {
   lan: lanToPayload,
   nat: natToPayload,
   port_forwarding: portForwardingToPayload,
+  cellular: (form) => ({ cellular: true, interface: { ...form } }),
 };
 
 export function desiredToForm<S extends DeviceConfigSectionName>(section: S, desired: DeviceConfigSectionConfigs[S]): SectionForms[S] {

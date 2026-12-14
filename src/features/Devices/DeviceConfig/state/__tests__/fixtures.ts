@@ -20,10 +20,19 @@ export const baseSections = (): DeviceConfigState["sections"] => ({
     changed: false,
     changes: [],
   },
+  cellular: {
+    desired: { cellular: false, interface: { apn: "", pin: "", access_number: "", auth_method: "", username: "", password: "", state: "off" } },
+    current: { cellular: false, interface: { apn: "", pin: "", access_number: "", auth_method: "", username: "", password: "", state: "off" } },
+    changed: false,
+    changes: [],
+  },
 });
 
 export const baseApply = (): DeviceConfigApply => ({
   status: "idle",
+  phase: null,
+  command_status: null,
+  trigger_requested: false,
   requested_at: null,
   written_at: null,
   last_seen_at: null,

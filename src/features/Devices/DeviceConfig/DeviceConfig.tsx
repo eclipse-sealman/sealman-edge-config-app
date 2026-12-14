@@ -1,7 +1,6 @@
 import { NavLink, Navigate, Route, Routes, useParams } from "react-router-dom";
 import DeviceIpSetup from "./DeviceIpSetup";
 import { Cellular } from "./DeviceCellularConfig";
-import NetworkInterfaces from "./NetworkInterfaces";
 import DeviceNatConfigProvided from "./NatConfig/DeviceNatConfigProvided";
 import PortForwardingConfigProvider from "./PortForwardingConfig/provider";
 import PortForwardingConfig from "./PortForwardingConfig/PortForwardingConfig";
@@ -15,7 +14,6 @@ import DeviceConfigStatusPanel, { DeviceConfigStateGate } from "./state/DeviceCo
 import { useDeviceConfigState } from "./state/context";
 import { deviceConfigMessages as msg } from "./state/deviceConfigMessages";
 import type { DeviceConfigSectionName } from "@/api/edgeConfig/deviceConfigState";
-import useSmartEmsStatusPolling from "./useSmartEmsStatusPolling";
 import { isDevicePasswordEnabled } from "@/config/devicePassword";
 
 const TABS: { title: string; path: string; section?: DeviceConfigSectionName }[] = [
@@ -41,7 +39,6 @@ function DeviceConfigLayout({ deviceId }: { deviceId: string }) {
   const base = `/devices/${deviceId}/device-config`;
   const { config } = useDeviceConfigState();
   const changedSections = config?.changed_sections ?? [];
-  const { data: status } = useSmartEmsStatusPolling(deviceId);
   const passwordEnabled = isDevicePasswordEnabled();
 
   return (
@@ -50,8 +47,7 @@ function DeviceConfigLayout({ deviceId }: { deviceId: string }) {
         <div className="space-y-1.5">
           <h2 className="text-lg font-semibold leading-none tracking-tight">Device Configuration</h2>
           <p className="text-sm text-muted-foreground">
-            Security and network settings. Saved changes take effect once the config is activated.
-            Firmware, security and network settings. Network changes require config activation.
+            Saved network changes take effect after activation and confirmation from the device.
           </p>
         </div>
         <div className="shrink-0">
@@ -60,7 +56,7 @@ function DeviceConfigLayout({ deviceId }: { deviceId: string }) {
       </div>
 
       {config && (
-        <div className="border-b px-6 py-4">
+        <div className={`border-b px-6 ${config.state === "up_to_date" ? "py-2" : "py-4"}`}>
           <DeviceConfigStatusPanel />
         </div>
       )}
@@ -81,7 +77,7 @@ function DeviceConfigLayout({ deviceId }: { deviceId: string }) {
               }
             >
               {tab.title}
-              {tab.section && changedSections.includes(tab.section) && (
+              {tab.section && (changedSections.includes(tab.section) || (tab.section === "lan" && changedSections.includes("cellular"))) && (
                 <span
                   role="img"
                   aria-label={msg.attention.tabHasChanges}
@@ -107,8 +103,8 @@ function DeviceConfigLayout({ deviceId }: { deviceId: string }) {
               <div className="space-y-4">
                 <DeviceConfigStateGate>
                   <DeviceIpSetup />
+                  <Cellular />
                 </DeviceConfigStateGate>
-                <Cellular />
               </div>
             }
           />

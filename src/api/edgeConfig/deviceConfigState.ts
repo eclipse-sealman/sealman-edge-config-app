@@ -3,9 +3,9 @@ import { isAxiosError } from "axios";
 // Types for the desired/current device config flow: /{device}/smartems/config/*.
 // Hand written because the generated OpenAPI types do not contain these endpoints yet.
 
-export type DeviceConfigSectionName = "lan" | "nat" | "port_forwarding";
+export type DeviceConfigSectionName = "lan" | "nat" | "port_forwarding" | "cellular";
 
-export const DEVICE_CONFIG_SECTIONS: readonly DeviceConfigSectionName[] = ["lan", "nat", "port_forwarding"];
+export const DEVICE_CONFIG_SECTIONS: readonly DeviceConfigSectionName[] = ["lan", "nat", "port_forwarding", "cellular"];
 
 export type DeviceConfigStatus = "up_to_date" | "unapplied_changes" | "applying" | "failed";
 
@@ -41,10 +41,26 @@ export interface PortForwardingSectionConfig {
   rules: PortForwardingRuleConfig[];
 }
 
+export interface CellularInterfaceConfig {
+  apn: string;
+  pin: string;
+  access_number: string;
+  auth_method: string;
+  username: string;
+  password: string;
+  state: string;
+}
+
+export interface CellularSectionConfig {
+  cellular: boolean;
+  interface: CellularInterfaceConfig;
+}
+
 export interface DeviceConfigSectionConfigs {
   lan: LanSectionConfig;
   nat: NatSectionConfig;
   port_forwarding: PortForwardingSectionConfig;
+  cellular: CellularSectionConfig;
 }
 
 export interface DeviceConfigChange {
@@ -84,13 +100,16 @@ export interface DeviceConfigLastAttempt {
 
 export interface DeviceConfigApply {
   status: "idle" | "applying" | "failed";
+  phase: "waiting" | "applying" | null;
+  command_status: string | null;
+  trigger_requested: boolean;
   requested_at: string | null;
   written_at: string | null;
   /** Last time the device contacted SEMS; only while applying, null if SEMS can't be reached. */
   last_seen_at: string | null;
   /** How often the device contacts SEMS. */
   poll_interval_seconds: number;
-  /** last_seen_at + poll interval: when the device applies the config. In the past if the device is late or offline. */
+  /** Fixed estimated device poll deadline for this activation, retained when a waiting activation is replaced. */
   next_poll_at: string | null;
   has_newer_changes: boolean;
   last_attempt: DeviceConfigLastAttempt | null;
@@ -110,6 +129,7 @@ export type DeviceConfigSaveResponse = DeviceConfigState & { saved_section: Devi
 export type DeviceConfigActivateResponse = DeviceConfigState & {
   apply_now_triggered: boolean;
   apply_now_error: string | null;
+  replaced_waiting: boolean;
 };
 
 export interface DeviceConfigValidationError {

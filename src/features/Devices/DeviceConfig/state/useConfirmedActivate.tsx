@@ -13,7 +13,7 @@ import { useDeviceConfigState, type ActivateOptions } from "./context";
 import { deviceConfigMessages as msg } from "./deviceConfigMessages";
 
 /**
- * Activate entry point shared by the header button, the "activate and apply now" action and the banner Retry:
+ * Activate entry point shared by the header button and the banner Retry:
  * warns first when a tab has edits that are not saved (they would not be part of the activation).
  */
 export function useConfirmedActivate() {

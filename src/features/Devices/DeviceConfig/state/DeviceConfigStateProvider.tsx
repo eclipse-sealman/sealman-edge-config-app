@@ -40,6 +40,8 @@ export function DeviceConfigStateProvider({ deviceId, children }: { deviceId: st
   const cmdProxy = useCmdProxyStatus(deviceId, needsCmdProxy);
   const cmdProxyConnected = cmdProxy.data === "Connected";
   const refetchCmdProxy = cmdProxy.refetch;
+  const activationInFlight = useRef(false);
+  const triggerInFlight = useRef(false);
 
   const [drafts, setDrafts] = useState<Drafts>({});
 
@@ -47,6 +49,7 @@ export function DeviceConfigStateProvider({ deviceId, children }: { deviceId: st
     async (state: DeviceConfigState) => {
       // A poll that started before this response must not overwrite it with older data.
       await queryClient.cancelQueries({ queryKey: deviceConfigStateKey(deviceId) });
+      configRef.current = state;
       queryClient.setQueryData(deviceConfigStateKey(deviceId), state);
     },
     [queryClient, deviceId],
@@ -64,8 +67,10 @@ export function DeviceConfigStateProvider({ deviceId, children }: { deviceId: st
       await replaceState(toState(response));
       if (!response.apply_now_triggered && response.apply_now_error) {
         toast.warning(msg.toast.applyNowFailed(response.apply_now_error));
+        if (response.replaced_waiting) toast.info(msg.toast.activationReplaced);
       } else {
-        toast.success(msg.toast.activationStarted);
+        toast.info(response.replaced_waiting ? msg.toast.activationReplaced :
+          response.apply.phase === "applying" ? msg.toast.activationApplying : msg.toast.activationStarted);
       }
     },
     onError: (error) => {
@@ -100,20 +105,29 @@ export function DeviceConfigStateProvider({ deviceId, children }: { deviceId: st
 
   const activate = useCallback(
     async (options?: ActivateOptions) => {
+      if (activationInFlight.current || triggerInFlight.current) return undefined;
+      activationInFlight.current = true;
       try {
-        return await activateAsync(options);
+        return await activateAsync({ ...options, applyNow: true });
       } catch {
         return undefined; // reported by onError
+      } finally {
+        activationInFlight.current = false;
       }
     },
     [activateAsync],
   );
 
   const applyNow = useCallback(async () => {
+    const apply = configRef.current?.apply;
+    if (triggerInFlight.current || activationInFlight.current || apply?.trigger_requested || apply?.phase === "applying") return undefined;
+    triggerInFlight.current = true;
     try {
       return await applyNowAsync();
     } catch {
       return undefined; // reported by onError
+    } finally {
+      triggerInFlight.current = false;
     }
   }, [applyNowAsync]);
 
@@ -184,7 +198,7 @@ export function DeviceConfigStateProvider({ deviceId, children }: { deviceId: st
     activate,
     isActivating: activateMutation.isPending,
     applyNow,
-    isApplyingNow: applyNowMutation.isPending,
+    isApplyingNow: applyNowMutation.isPending || (config?.state === "applying" && config.apply.phase === "waiting" && config.apply.trigger_requested),
     replaceState,
     getDraft,
     setDraft,

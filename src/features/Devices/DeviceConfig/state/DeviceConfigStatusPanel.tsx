@@ -22,7 +22,7 @@ export default function DeviceConfigStatusPanel() {
         canApplyNow={config.state === "applying" && cmdProxyConnected}
         hasConnectionProblem={hasConnectionProblem}
         isRetrying={isActivating}
-        isApplyingNow={isApplyingNow}
+        isApplyingNow={isApplyingNow || isActivating}
         onRetry={() => request()}
         onApplyNow={() => void applyNow()}
       />

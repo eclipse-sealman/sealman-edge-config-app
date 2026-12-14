@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CheckCircleIcon, ClockIcon } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/button";
 import { WaterLoader } from "@/components/ui/water-loader";
 import { cn } from "@/lib/utils";
@@ -66,20 +67,22 @@ function PrimaryBanner({ config, deviceId, isOffline, canApplyNow, isRetrying, i
   switch (config.state) {
     case "applying": {
       const { apply } = config;
+      const applying = apply.phase === "applying";
+      const copy = applying ? msg.banner.applying : msg.banner.waiting;
       return (
-        <Banner tone="blue" testId="device-config-banner-applying">
+        <Banner tone={applying ? "blue" : "yellow"} testId={applying ? "device-config-banner-applying" : "device-config-banner-waiting"}>
           <div className="flex items-start gap-3">
-            <WaterLoader className="mt-0.5 h-5 w-5" />
+            {applying ? <WaterLoader className="mt-0.5 h-5 w-5" /> : <ClockIcon className="mt-0.5 h-5 w-5 shrink-0" />}
             <div className="min-w-0 flex-1 space-y-2">
               <div>
-                <p className="font-medium">{msg.banner.applying.title}</p>
-                <p>{msg.banner.applying.description}</p>
-                {apply.has_newer_changes && <p className="mt-1">{msg.banner.applying.newerChanges}</p>}
+                <p className="font-medium">{copy.title}</p>
+                <p>{copy.description}</p>
+                {apply.has_newer_changes && <p className="mt-1 font-medium">{copy.newerChanges}</p>}
+                {!applying && isApplyingNow && <p className="mt-1">{msg.banner.waiting.triggering}</p>}
               </div>
-              {!isOffline &&
+              {!isOffline && !applying &&
                 (apply.next_poll_at ? (
                   <ApplyCountdown
-                    lastSeenAt={apply.last_seen_at}
                     nextPollAt={apply.next_poll_at}
                     pollIntervalSeconds={apply.poll_interval_seconds}
                   />
@@ -93,12 +96,12 @@ function PrimaryBanner({ config, deviceId, isOffline, canApplyNow, isRetrying, i
                 permissionKey={PERMISSION_KEYS.DEVICE_NETWORK_WRITE}
                 size="sm"
                 variant="outline"
-                disabled={isApplyingNow}
+                disabled={isApplyingNow || applying}
                 aria-busy={isApplyingNow}
                 onClick={onApplyNow}
               >
                 {isApplyingNow && <WaterLoader />}
-                {msg.actions.applyNow}
+                {isApplyingNow ? msg.actions.waitingForCommand : msg.actions.applyNow}
               </GuardedButton>
             )}
           </div>
@@ -108,7 +111,9 @@ function PrimaryBanner({ config, deviceId, isOffline, canApplyNow, isRetrying, i
     case "failed": {
       const phase = config.apply.last_attempt?.phase;
       const reason =
-        phase === "write" ? msg.banner.failed.writePhase : phase === "device" ? msg.banner.failed.devicePhase : msg.banner.failed.unknownPhase;
+        phase === "write" ? msg.banner.failed.writePhase : phase === "device" ?
+          (config.apply.last_attempt?.rolled_back === true ? msg.banner.failed.devicePhase : msg.banner.failed.devicePhaseUnconfirmed) :
+          msg.banner.failed.unknownPhase;
       return (
         <Banner tone="red" testId="device-config-banner-failed">
           <div className="flex items-start gap-3">
@@ -142,10 +147,10 @@ function PrimaryBanner({ config, deviceId, isOffline, canApplyNow, isRetrying, i
       );
     case "up_to_date":
       return (
-        <Banner tone="green" testId="device-config-banner-up-to-date">
-          <p className="font-medium">{msg.banner.upToDate.title}</p>
-          <p>{msg.banner.upToDate.description}</p>
-        </Banner>
+        <div role="status" data-testid="device-config-banner-up-to-date" className="inline-flex items-center gap-1.5 rounded-full border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-medium text-green-800">
+          <CheckCircleIcon className="h-4 w-4" />
+          {msg.banner.upToDate.title}
+        </div>
       );
   }
 }

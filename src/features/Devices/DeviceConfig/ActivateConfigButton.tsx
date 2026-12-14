@@ -11,27 +11,17 @@ const GuardedButton = withPermissionRequiredTooltip(Button);
 
 /** Writes the saved (desired) config to the device. Enabled only while there is something to activate. */
 export function ActivateConfigButton() {
-  const { deviceId, config, isActivating, cmdProxyConnected } = useDeviceConfigState();
+  const { deviceId, config, isActivating } = useDeviceConfigState();
   const { request, dialog } = useConfirmedActivate();
 
   const state = config?.state;
   // After a failed attempt the saved changes are still unapplied, so activating again is the retry.
-  const canActivate = state === "unapplied_changes" || state === "failed";
+  const canActivate = state === "unapplied_changes" || state === "failed" ||
+    (state === "applying" && config?.apply.phase === "waiting" && config.apply.has_newer_changes);
   const disabled = isActivating || !canActivate;
 
   return (
     <div className="flex items-center gap-2">
-      {state === "unapplied_changes" && cmdProxyConnected && (
-        <GuardedButton
-          deviceId={deviceId}
-          permissionKey={PERMISSION_KEYS.DEVICE_NETWORK_WRITE}
-          variant="outline"
-          disabled={disabled}
-          onClick={() => request({ applyNow: true })}
-        >
-          {msg.actions.activateAndApplyNow}
-        </GuardedButton>
-      )}
       <GuardedButton
         deviceId={deviceId}
         permissionKey={PERMISSION_KEYS.DEVICE_NETWORK_WRITE}

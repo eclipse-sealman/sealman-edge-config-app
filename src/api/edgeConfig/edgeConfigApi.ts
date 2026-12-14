@@ -3,6 +3,7 @@ import { NetworkScanData } from "./networkDiscover/networkDiscoverInterfaces";
 import { getAccessToken } from "@/auth";
 import { CMD_PROXY_MODULE_NAME, NETWORK_DISCOVER_MODULE_NAME } from "./moduleNames";
 import type {
+  CellularInterfaceConfig,
   DeviceConfigActivateResponse,
   DeviceConfigSaveResponse,
   DeviceConfigState,
@@ -562,6 +563,11 @@ const createDevice = async (
   return data;
 };
 
+const putDeviceConfigDesiredCellular = async (deviceId: string, payload: CellularInterfaceConfig) => {
+  const { data } = await edgeConfigApiInstance.put<DeviceConfigSaveResponse>(`/${deviceId}/smartems/config/desired/cellular`, payload);
+  return data;
+};
+
 const deleteDevice = async (deviceId: string) => {
   const { data } = await edgeConfigApiInstance.delete(`/devices/${deviceId}`);
   return data;
@@ -629,6 +635,7 @@ export const edgeConfigApi = {
   putDeviceConfigDesiredNat,
   putDeviceConfigDesiredPortForwarding,
   postDeviceConfigActivate,
+  putDeviceConfigDesiredCellular,
   postDeviceConfigApplyNow,
   scanNetwork,
   getPeriodicNetworkScanResult,

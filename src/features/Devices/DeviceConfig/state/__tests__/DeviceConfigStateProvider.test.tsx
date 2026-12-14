@@ -42,7 +42,7 @@ function setup() {
 
 const applyingState = () =>
   makeState("applying", {
-    apply: { ...makeState().apply, status: "applying", written_at: "2026-01-01T11:55:00Z", next_poll_at: "2026-01-01T12:50:00Z" },
+    apply: { ...makeState().apply, status: "applying", phase: "waiting", written_at: "2026-01-01T11:55:00Z", next_poll_at: "2026-01-01T12:50:00Z" },
   });
 
 describe("deviceConfigRefetchInterval", () => {
@@ -169,6 +169,18 @@ describe("DeviceConfigStateProvider", () => {
       const pending = setup();
       await waitFor(() => expect(pending.result.current.ctx.cmdProxyConnected).toBe(true));
     });
+
+    it("notices cmd proxy becoming connected while waiting without a page reload", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      api.getDeviceConfigState.mockResolvedValue(applyingState());
+      api.getDeviceCmdStatus.mockResolvedValue({ moduleStatus: "Disconnected" });
+      const { result } = setup();
+      await waitFor(() => expect(api.getDeviceCmdStatus).toHaveBeenCalledTimes(1));
+      expect(result.current.ctx.cmdProxyConnected).toBe(false);
+      api.getDeviceCmdStatus.mockResolvedValue({ moduleStatus: "Connected" });
+      await act(() => vi.advanceTimersByTimeAsync(APPLYING_POLL_INTERVAL_MS + 100));
+      await waitFor(() => expect(result.current.ctx.cmdProxyConnected).toBe(true));
+    });
   });
 
   describe("activate", () => {
@@ -180,7 +192,7 @@ describe("DeviceConfigStateProvider", () => {
 
       await act(() => result.current.ctx.activate());
 
-      expect(api.postDeviceConfigActivate).toHaveBeenCalledWith("dev-1", undefined);
+      expect(api.postDeviceConfigActivate).toHaveBeenCalledWith("dev-1", { applyNow: true });
       await waitFor(() => expect(result.current.ctx.config?.state).toBe("applying"));
       expect(result.current.ctx.config).not.toHaveProperty("apply_now_triggered");
       expect(api.getDeviceConfigState).toHaveBeenCalledTimes(1);
@@ -197,6 +209,25 @@ describe("DeviceConfigStateProvider", () => {
       expect(api.postDeviceConfigActivate).toHaveBeenCalledWith("dev-1", { applyNow: true });
       expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining("proxy unreachable"));
       await waitFor(() => expect(result.current.ctx.config?.state).toBe("applying"));
+    });
+
+    it("acknowledges replacement with the latest saved changes without resetting the deadline", async () => {
+      const waiting = applyingState();
+      waiting.apply.has_newer_changes = true;
+      api.getDeviceConfigState.mockResolvedValue(waiting);
+      const replacement = applyingState();
+      api.postDeviceConfigActivate.mockResolvedValue({
+        ...replacement, replaced_waiting: true, apply_now_triggered: false, apply_now_error: null,
+      });
+      const { result } = setup();
+      await waitFor(() => expect(result.current.ctx.config).toBeDefined());
+      await act(() => result.current.ctx.activate());
+      expect(result.current.ctx.config?.apply.next_poll_at).toBe(waiting.apply.next_poll_at);
+      await waitFor(() => expect(result.current.ctx.config?.apply.has_newer_changes).toBe(false));
+      expect(result.current.ctx.config).not.toHaveProperty("replaced_waiting");
+      expect(toast.info).toHaveBeenCalledWith(
+        "Waiting configuration updated with your latest saved changes. The scheduled check time is unchanged.",
+      );
     });
 
     it("409: shows a calm info message and refreshes the state instead of an error", async () => {
@@ -251,6 +282,35 @@ describe("DeviceConfigStateProvider", () => {
       await act(() => result.current.ctx.applyNow());
       expect(toast.error).not.toHaveBeenCalled();
       await waitFor(() => expect(result.current.ctx.config?.state).toBe("up_to_date"));
+    });
+
+    it("deduplicates rapid triggers and stays busy until the device command is pending", async () => {
+      api.getDeviceConfigState.mockResolvedValue(applyingState());
+      const triggered = applyingState();
+      triggered.apply.trigger_requested = true;
+      let finish!: (state: typeof triggered) => void;
+      api.postDeviceConfigApplyNow.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+      const { result } = setup();
+      await waitFor(() => expect(result.current.ctx.config).toBeDefined());
+      let first!: ReturnType<typeof result.current.ctx.applyNow>;
+      act(() => {
+        first = result.current.ctx.applyNow();
+        void result.current.ctx.applyNow();
+      });
+      await waitFor(() => expect(api.postDeviceConfigApplyNow).toHaveBeenCalledTimes(1));
+      await act(async () => { finish(triggered); await first; });
+      await waitFor(() => expect(result.current.ctx.isApplyingNow).toBe(true));
+      await act(() => result.current.ctx.applyNow());
+      expect(api.postDeviceConfigApplyNow).toHaveBeenCalledTimes(1);
+
+      const pending = applyingState();
+      pending.apply.phase = "applying";
+      pending.apply.command_status = "pending";
+      pending.apply.trigger_requested = true;
+      await act(() => result.current.ctx.replaceState(pending));
+      await waitFor(() => expect(result.current.ctx.isApplyingNow).toBe(false));
+      await act(() => result.current.ctx.applyNow());
+      expect(api.postDeviceConfigApplyNow).toHaveBeenCalledTimes(1);
     });
   });
 
