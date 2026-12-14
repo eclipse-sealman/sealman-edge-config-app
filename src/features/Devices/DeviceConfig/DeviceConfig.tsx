@@ -1,6 +1,5 @@
 import { NavLink, Navigate, Route, Routes, useParams } from "react-router-dom";
-import DeviceIpSetup from "./DeviceIpSetup";
-import { Cellular } from "./DeviceCellularConfig";
+import NetworkInterfaceTabs from "./NetworkInterfaceTabs";
 import DeviceNatConfigProvided from "./NatConfig/DeviceNatConfigProvided";
 import PortForwardingConfigProvider from "./PortForwardingConfig/provider";
 import PortForwardingConfig from "./PortForwardingConfig/PortForwardingConfig";
@@ -102,8 +101,7 @@ function DeviceConfigLayout({ deviceId }: { deviceId: string }) {
             element={
               <div className="space-y-4">
                 <DeviceConfigStateGate>
-                  <DeviceIpSetup />
-                  <Cellular />
+                  <NetworkInterfaceTabs />
                 </DeviceConfigStateGate>
               </div>
             }

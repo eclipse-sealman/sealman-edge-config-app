@@ -37,13 +37,13 @@ const changedTitle = (change: DeviceConfigChange | undefined) => {
   return old === undefined ? undefined : msg.changes.currentOnDevice(old);
 };
 
-export default function DeviceIpSetup() {
+export default function DeviceIpSetup({ activeInterface }: { activeInterface?: LanInterfaceName }) {
   const { deviceId } = useParams();
   if (!deviceId) throw new Error("No deviceId provided in URL params")
 
   return (
     <div>
-      <InterfacesForm deviceId={deviceId} />
+      <InterfacesForm deviceId={deviceId} activeInterface={activeInterface} />
     </div>
   )
 }
@@ -53,7 +53,7 @@ export default function DeviceIpSetup() {
  * Displays multiple forms and a button to submit them. Saving stores the interfaces as desired config only;
  * it is written to the device when the config is activated.
  */
-function InterfacesForm({ deviceId }: { deviceId: string }) {
+function InterfacesForm({ deviceId, activeInterface }: { deviceId: string; activeInterface?: LanInterfaceName }) {
   const { form, desiredForm, changes, update } = useSectionForm("lan");
   const { save, isSaving, error } = useSaveDeviceConfigSection("lan");
   const lanChanges = getLanChanges(changes);
@@ -72,23 +72,27 @@ function InterfacesForm({ deviceId }: { deviceId: string }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid gap-4 xl:grid-cols-2">
-        <InterfaceForm
-          interfaceName="lan2"
-          title="LAN2"
-          icon={<GlobeAltIcon className="h-5 w-5" />}
-          config={form.lan2}
-          desiredConfig={desiredForm.lan2}
-          ifaceChanges={lanChanges.lan2}
-          handleChange={handleChange} />
-        <InterfaceForm
-          interfaceName="lan3"
-          title="LAN3"
-          icon={<CpuChipIcon className="h-5 w-5" />}
-          config={form.lan3}
-          desiredConfig={desiredForm.lan3}
-          ifaceChanges={lanChanges.lan3}
-          handleChange={handleChange} />
+      <div className={cn("grid gap-4", !activeInterface && "xl:grid-cols-2")}>
+        {(!activeInterface || activeInterface === "lan2") && (
+          <InterfaceForm
+            interfaceName="lan2"
+            title="LAN2"
+            icon={<GlobeAltIcon className="h-5 w-5" />}
+            config={form.lan2}
+            desiredConfig={desiredForm.lan2}
+            ifaceChanges={lanChanges.lan2}
+            handleChange={handleChange} />
+        )}
+        {(!activeInterface || activeInterface === "lan3") && (
+          <InterfaceForm
+            interfaceName="lan3"
+            title="LAN3"
+            icon={<CpuChipIcon className="h-5 w-5" />}
+            config={form.lan3}
+            desiredConfig={desiredForm.lan3}
+            ifaceChanges={lanChanges.lan3}
+            handleChange={handleChange} />
+        )}
       </div>
       <SaveErrorAlert error={error} />
       <div className="flex justify-end">
