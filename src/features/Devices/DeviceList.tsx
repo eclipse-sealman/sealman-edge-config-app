@@ -291,7 +291,8 @@ function DeviceTable({ table, search, deletableDevices }: DeviceListProps & { se
   const resultIds = table.getRowModel().rows
     .map((row) => row.original.deviceId)
     .filter((id) => (search.matchesByDevice.get(id)?.length ?? 0) > 0);
-  const resultSignature = resultIds.join("|");
+  // Order-independent, so that sorting the table is not read as a new search result.
+  const resultSignature = [...resultIds].sort().join("|");
   useEffect(() => {
     if (search.active && !search.isFetching) setExpandedIds(new Set(resultIds));
     else if (!search.active) setExpandedIds(new Set());
