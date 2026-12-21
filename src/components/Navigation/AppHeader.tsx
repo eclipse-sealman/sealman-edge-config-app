@@ -9,10 +9,9 @@ import { useAuth } from "@/auth";
 import { useActiveBranding } from "@/features/Appearance/appearanceStore";
 import { Button } from "@/components/ui/button";
 
-// Docs and Help are placeholders until the targets exist.
 const HEADER_LINKS = [
-  { label: "Docs", href: "#" },
-  { label: "Help", href: "#" },
+  { label: "Docs", href: "https://docs.iot.gea.com/" },
+  { label: "Help", href: "https://geagroup.atlassian.net/servicedesk/customer/portal/303" },
 ];
 
 export default function AppHeader() {
@@ -32,7 +31,7 @@ export default function AppHeader() {
       <div className="flex items-center gap-1">
         {HEADER_LINKS.map((link) => (
           <Button key={link.label} asChild variant="ghost" size="sm" className="text-gray-700">
-            <a href={link.href} onClick={(e) => e.preventDefault()}>
+            <a href={link.href} target="_blank" rel="noopener noreferrer">
               {link.label}
             </a>
           </Button>
