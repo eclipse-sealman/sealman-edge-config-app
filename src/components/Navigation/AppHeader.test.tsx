@@ -23,4 +23,11 @@ describe("AppHeader", () => {
       expect(screen.getByRole("link", { name })).toHaveAttribute("rel", "noopener noreferrer");
     }
   });
+
+  it("omits documentation and help links when their URLs are not configured", () => {
+    vi.stubGlobal("import_meta_env", { VITE_DOCS_URL: "", VITE_HELP_URL: "" });
+    render(<MemoryRouter><AppHeader /></MemoryRouter>);
+    expect(screen.queryByRole("link", { name: "Docs" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Help" })).not.toBeInTheDocument();
+  });
 });
