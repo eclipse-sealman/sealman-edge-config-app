@@ -12,11 +12,13 @@ import { Button } from "@/components/ui/button";
 export default function AppHeader() {
   const auth = useAuth();
   const logo = useActiveBranding().logoUrl ?? defaultLogo;
-  const injectedEnv = (globalThis as typeof globalThis & { import_meta_env?: Record<string, string | undefined> }).import_meta_env;
-  const env = injectedEnv ?? import.meta.env;
+  const injectedEnv = (globalThis as typeof globalThis & { import_meta_env?: unknown }).import_meta_env;
+  const runtimeEnv = injectedEnv !== null && typeof injectedEnv === "object"
+    ? injectedEnv as Record<string, string | undefined>
+    : undefined;
   const headerLinks = [
-    { label: "Docs", href: env.VITE_DOCS_URL || "" },
-    { label: "Help", href: env.VITE_HELP_URL || "" },
+    { label: "Docs", href: runtimeEnv?.VITE_DOCS_URL || import.meta.env.VITE_DOCS_URL || "" },
+    { label: "Help", href: runtimeEnv?.VITE_HELP_URL || import.meta.env.VITE_HELP_URL || "" },
   ].filter(({ href }) => href.trim() !== "");
 
   const initials = useMemo(() => {
