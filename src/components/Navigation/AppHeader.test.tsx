@@ -24,10 +24,10 @@ describe("AppHeader", () => {
     }
   });
 
-  it("omits documentation and help links when their URLs are not configured", () => {
-    vi.stubGlobal("import_meta_env", { VITE_DOCS_URL: "", VITE_HELP_URL: "" });
+  it("falls back to Vite env when runtime injection is still a placeholder", () => {
+    vi.stubGlobal("import_meta_env", "import_meta_env_placeholder");
     render(<MemoryRouter><AppHeader /></MemoryRouter>);
-    expect(screen.queryByRole("link", { name: "Docs" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Help" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Docs" })).toHaveAttribute("href", import.meta.env.VITE_DOCS_URL);
+    expect(screen.getByRole("link", { name: "Help" })).toHaveAttribute("href", import.meta.env.VITE_HELP_URL);
   });
 });
