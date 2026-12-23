@@ -23,37 +23,38 @@ describe("device management permissions", () => {
 
   it("requests all device permissions together", async () => {
     const { result } = renderHook(() => useDeviceManagementPermissions(true), { wrapper });
-    await waitFor(() => expect(result.current).toEqual({ can_create: true, deletable_device_ids: ["device-1"] }));
+    await waitFor(() => expect(result.current.permissions).toEqual({ can_create: true, deletable_device_ids: ["device-1"] }));
     expect(mocks.getPermissions).toHaveBeenCalledTimes(1);
     expect(mocks.getPermissions).toHaveBeenCalledWith(expect.any(AbortSignal));
   });
 
   it("does not reuse another user's grants", async () => {
     const { result, rerender } = renderHook(() => useDeviceManagementPermissions(true), { wrapper });
-    await waitFor(() => expect(result.current).toEqual({ can_create: true, deletable_device_ids: ["device-1"] }));
+    await waitFor(() => expect(result.current.permissions).toEqual({ can_create: true, deletable_device_ids: ["device-1"] }));
     mocks.user = "user-b";
     mocks.getPermissions.mockImplementation(() => new Promise(() => {}));
     rerender();
-    expect(result.current).toBeUndefined();
+    expect(result.current.permissions).toBeUndefined();
   });
 
   it("clears grants when a refresh fails", async () => {
     const { result } = renderHook(() => useDeviceManagementPermissions(true), { wrapper });
-    await waitFor(() => expect(result.current).toEqual({ can_create: true, deletable_device_ids: ["device-1"] }));
+    await waitFor(() => expect(result.current.permissions).toEqual({ can_create: true, deletable_device_ids: ["device-1"] }));
     mocks.getPermissions.mockRejectedValue(new Error("Permission lookup failed"));
     await act(async () => { await client.invalidateQueries(); });
-    await waitFor(() => expect(result.current).toBeUndefined());
+    await waitFor(() => expect(result.current.permissions).toBeUndefined());
+    expect(result.current.isError).toBe(true);
   });
 
   it("requests create permission for an empty device list", async () => {
     const { result } = renderHook(() => useDeviceManagementPermissions(true), { wrapper });
-    await waitFor(() => expect(result.current?.can_create).toBe(true));
+    await waitFor(() => expect(result.current.permissions?.can_create).toBe(true));
     expect(mocks.getPermissions).toHaveBeenCalledWith(expect.any(AbortSignal));
   });
 
   it("waits for the device list to load", () => {
     const { result } = renderHook(() => useDeviceManagementPermissions(false), { wrapper });
-    expect(result.current).toBeUndefined();
+    expect(result.current.permissions).toBeUndefined();
     expect(mocks.getPermissions).not.toHaveBeenCalled();
   });
 });

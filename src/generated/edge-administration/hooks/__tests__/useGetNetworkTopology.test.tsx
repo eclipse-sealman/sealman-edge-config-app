@@ -15,6 +15,6 @@ describe("useGetNetworkTopology", () => {
           device: "device-id"
         }
       }
-    })
+    }, { refetchInterval: 3000 })
   })
 })

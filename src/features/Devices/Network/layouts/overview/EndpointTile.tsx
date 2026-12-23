@@ -4,7 +4,7 @@ import { GripVertical } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { EndpointStatus, Port, LastStatusChange } from "@/features/Devices/Network/components";
 import { MappedEndpoint, MappedPort } from "@/generated/edge-administration/hooks/network/usePostNetworkOverview";
-import { portListKey } from "./overviewMerge";
+import { lastObservedAt, portListKey } from "./overviewMerge";
 import { TILE_WIDTH } from "./canvasLayout";
 import {
   EndpointDialogs,
@@ -55,7 +55,8 @@ export default function EndpointTile({ data }: NodeProps<EndpointNode>) {
         <EndpointIdentity display={display} className="min-w-0 flex-1" />
         {showState && (
           <div className="shrink-0 pt-0.5">
-            <EndpointStatus value={endpoint.status} type="icon" />
+            <EndpointStatus value={endpoint.status} type="icon" lastObservedAt={lastObservedAt(endpoint)} />
+            {lastObservedAt(endpoint) && <span className="block text-[10px] text-muted-foreground">Last scan</span>}
           </div>
         )}
       </div>
@@ -84,7 +85,7 @@ export default function EndpointTile({ data }: NodeProps<EndpointNode>) {
                         {port.type_label ?? "Unidentified"}
                       </span>
                     </div>
-                    {showState && <EndpointStatus value={port.status} type="text" />}
+                    {showState && <EndpointStatus value={port.status} type="text" lastObservedAt={lastObservedAt(port)} />}
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-2">

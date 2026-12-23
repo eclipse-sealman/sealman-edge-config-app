@@ -14,7 +14,7 @@ import UnidentifiedEndpointsCard from "./UnidentifiedEndpointsCard";
 import ScanNetworkDialog, { ScanNetworkRange } from "./ScanNetworkDialog";
 import AssignEndpointDialog from "./AssignEndpointDialog";
 import EndpointDetailsDialog from "./EndpointDetailsDialog";
-import { endpointListKey, mergeConfiguredEndpoints, mergeEndpointsByIp } from "./overviewMerge";
+import { applyScanObservations, endpointListKey, mergeConfiguredEndpoints, mergeEndpointsByIp, type ScanObservation } from "./overviewMerge";
 import EndpointCanvas from "./EndpointCanvas";
 import EndpointActions from "./EndpointActions";
 import DeviceGatewayCard from "@/features/Devices/Gateway/DeviceGatewayCard";
@@ -28,6 +28,11 @@ import { PLATFORM_FUNCTIONS_QUERY_KEY, useNetworkScanEnabled } from "@/features/
 import { ShowConnectionStateContext } from "./connectionStateContext";
 
 const BACKGROUND_REFRESH_INTERVAL_MS = 3000;
+
+interface TimedScanObservation extends ScanObservation {
+  observedAt: number;
+  order: number;
+}
 
 function mergeScanResults(primary: ScanResult[], additions: ScanResult[][]): ScanResult[] {
   const byIp = new Map<string, ScanResult>();
@@ -61,11 +66,8 @@ function excludeIpsCoveredByRanges(ips: string[], ranges: ScanNetworkRange[]): s
 // Hub) - if it's offline, `discover`/`overview` simply can't succeed, no matter how many times we
 // retry. But what's actually *configured* for this device (endpoints/services already saved to
 // the database) is a plain backend read, independent of the device's own connectivity - so it's
-// still available and worth showing, at its last known persisted status/timestamp (from
-// `device_host_status`/`device_port_status`), rather than everything going blank. Note this is
-// exactly that - the *last known* state, not necessarily the current one - it can lag behind
-// reality whenever the live scan can't run at all (e.g. the device has been unreachable via IoT
-// Hub for a while), since nothing updates these persisted statuses without a live scan.
+// still available and worth showing rather than everything going blank. Its persisted statuses
+// are not live observations; applyScanObservations replaces them unless a scan covers them.
 async function buildOfflineFallbackOverview(deviceId: string, signal: AbortSignal): Promise<NetworkOverview> {
   const { data } = await client.GET("/{device}/network/last-known", { params: { path: { device: deviceId } }, signal });
   if (!data) throw new Error("Configured assets returned no result");
@@ -111,6 +113,7 @@ function OverviewContent({ deviceId, contextKey, scanEnabled, onRetry }: {
   const [denied, setDenied] = useState(false);
   const [scanDenied, setScanDenied] = useState(false);
   const stopped = useRef(false);
+  const observationOrder = useRef(0);
   // With the network scan disabled platform-wide the scan side never starts; everything else
   // (configured assets, details, assigning) works exactly as with a stopped scan pipeline.
   const scanStopped = useRef(!scanEnabled);
@@ -233,46 +236,53 @@ function OverviewContent({ deviceId, contextKey, scanEnabled, onRetry }: {
     ips: string[],
     ports: number[],
     signal: AbortSignal,
-  ): Promise<NetworkOverview | null> {
+  ): Promise<{ overview: NetworkOverview | null; observations: TimedScanObservation[] }> {
     assertRunning(signal);
     if (ranges.length === 0 && ips.length === 0) {
       // Nothing known/configured to scan yet - skip the network round-trip entirely and show
       // an empty result set instead of erroring (the user can add a range via Scan Network).
-      return overviewAsync({
+      const overview = await overviewAsync({
         deviceId,
         signal,
         body: { scanResults: [], scanDefinition: { networkDefinition: "0.0.0.0", subnetMask: 32, ports } },
       });
+      return { overview, observations: [] };
     }
 
-    const rangeScans = await Promise.all(
-      ranges.map((r) =>
-        discoverAsync({ deviceId, signal, body: { networkDefinition: r.networkDefinition, subnetMask: r.subnetMask, ports } })
-      )
-    );
+    const discover = async (range: ScanNetworkRange) => {
+      const scan = await discoverAsync({ deviceId, signal, body: { ...range, ports } });
+      assertRunning(signal);
+      if (!scan) throw new Error("Network scan returned no result");
+      return { scan, observedAt: Date.now(), order: ++observationOrder.current };
+    };
+
+    const rangeScans = await Promise.all(ranges.map(discover));
 
     assertRunning(signal);
     const ipScans = await Promise.all(
-      ips.map((ip) => discoverAsync({ deviceId, signal, body: { networkDefinition: ip, subnetMask: 32, ports } }))
+      ips.map((ip) => discover({ networkDefinition: ip, subnetMask: 32 }))
     );
 
     assertRunning(signal);
     const allScans = [...rangeScans, ...ipScans];
-    const primaryScan = allScans.find((s) => s);
-    if (!primaryScan) {
-      // A scan call resolved without throwing but returned nothing usable - surface this as a
-      // real failure (via the caller's error state) rather than silently leaving `overview`
-      // unset, which would otherwise get stuck on the loading spinner forever with no way to
-      // retry.
-      throw new Error("Network scan returned no result");
-    }
+    const primaryScan = allScans[0];
+    if (!primaryScan) throw new Error("Network scan returned no result");
 
     const scanResults = mergeScanResults(
-      primaryScan.payload.scanResults,
-      allScans.filter((s) => s && s !== primaryScan).map((s) => s!.payload.scanResults)
+      primaryScan.scan.payload.scanResults,
+      allScans.slice(1).map((item) => item.scan.payload.scanResults)
     );
 
-    return overviewAsync({ deviceId, signal, body: { scanResults, scanDefinition: primaryScan.payload.scanDefinition } });
+    const overview = await overviewAsync({ deviceId, signal, body: { scanResults, scanDefinition: primaryScan.scan.payload.scanDefinition } });
+    return {
+      overview,
+      observations: allScans.map(({ scan, observedAt, order }) => ({
+        ...scan.payload.scanDefinition,
+        results: scan.payload.scanResults,
+        observedAt,
+        order,
+      })),
+    };
   }
 
   // The persisted baseline range (only present once there's real per-device evidence for it -
@@ -310,9 +320,10 @@ function OverviewContent({ deviceId, contextKey, scanEnabled, onRetry }: {
     queryFn: ({ signal }) => required(signal, () => runDiscoverAndOverview(baselineRanges, suggestedIps, catalogPorts ?? [], signal)),
     enabled: scanEnabled && Boolean(deviceId) && !denied && !scanDenied && !isPortsError && !isRangeError && !isLoadingPorts && Boolean(catalogPorts) && !isLoadingRange,
     refetchInterval: !scanEnabled || denied || scanDenied ? false : BACKGROUND_REFRESH_INTERVAL_MS,
+    retry: false,
     gcTime: 0,
   });
-  const overview = scanDenied ? undefined : overviewQuery.data ?? undefined;
+  const overview = scanDenied ? undefined : overviewQuery.data?.overview ?? undefined;
 
   // What's actually configured for this device (endpoints/services already saved to the
   // database) is a plain backend read, independent of the device's own connectivity - unlike
@@ -338,9 +349,11 @@ function OverviewContent({ deviceId, contextKey, scanEnabled, onRetry }: {
       return runDiscoverAndOverview(ranges, excludeIpsCoveredByRanges(extraIps, ranges), allPorts, signal);
     }),
     enabled: scanEnabled && Boolean(deviceId) && !denied && !scanDenied && (extraRange !== null || extraIps.length > 0 || extraPorts.length > 0),
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     gcTime: 0,
   });
-  const extraEndpoints = scanDenied ? [] : extraScanQuery.data?.endpoints ?? [];
+  const extraEndpoints = scanDenied ? [] : extraScanQuery.data?.overview?.endpoints ?? [];
 
   useEffect(() => {
     if (extraScanQuery.isError && !denied && !scanDenied) {
@@ -434,8 +447,8 @@ function OverviewContent({ deviceId, contextKey, scanEnabled, onRetry }: {
     );
   }
 
-  // A failed fetch keeps the last successful `overview` in place (TanStack Query never clears
-  // `data` on error) so a background tick's failure is silent and just shown again next tick.
+  // Keep the last successful configuration on a failed fetch, but don't treat its statuses
+  // as current observations.
   // Only when NEITHER source has ever produced anything - no live result and no configured data
   // either - is there truly nothing to show. And only when both are also actively erroring is it
   // a real failure needing a retry button; otherwise it's just the first tick still in flight.
@@ -466,15 +479,31 @@ function OverviewContent({ deviceId, contextKey, scanEnabled, onRetry }: {
 
   // Every successful overview includes complete configuration, including custom scans.
   // Failed/pending refreshes retain their last successful data and timestamp.
-  const configuration = [offlineFallbackQuery, ...(scanDenied ? [] : [overviewQuery, extraScanQuery])]
-    .filter((snapshot) => snapshot.data != null)
+  const configuration = [
+    { data: offlineFallbackQuery.data, dataUpdatedAt: offlineFallbackQuery.dataUpdatedAt },
+    ...(scanDenied ? [] : [
+      { data: overviewQuery.data?.overview, dataUpdatedAt: overviewQuery.dataUpdatedAt },
+      { data: extraScanQuery.data?.overview, dataUpdatedAt: extraScanQuery.dataUpdatedAt },
+    ]),
+  ].filter((snapshot) => snapshot.data != null)
     .sort((a, b) => b.dataUpdatedAt - a.dataUpdatedAt)[0]?.data;
   // Keep first-seen positions, not old values: DB/scan response order can change independently.
   const endpointRanks = new Map(endpointOrder.map((key, index) => [key, index]));
-  const endpoints = mergeConfiguredEndpoints(
+  // A newer baseline still supersedes older custom results after it fails, but its stale
+  // statuses must not be presented as current.
+  const baselineObservations = scanEnabled && !scanDenied && overviewQuery.data
+    ? overviewQuery.data.observations.map((observation) => ({
+      ...observation, unavailable: overviewQuery.isError || isPortsError || isRangeError,
+    }))
+    : [];
+  const customObservations = scanEnabled && !scanDenied && extraScanQuery.data
+    ? extraScanQuery.data.observations.map((observation) => ({ ...observation, lastObservedAt: observation.observedAt }))
+    : [];
+  const observations = [...baselineObservations, ...customObservations].sort((a, b) => b.order - a.order);
+  const endpoints = applyScanObservations(mergeConfiguredEndpoints(
     mergeEndpointsByIp(overview?.endpoints ?? [], extraEndpoints),
     configuration?.endpoints.filter((endpoint) => endpoint.source === "configured"),
-  ).sort((a, b) =>
+  ), observations).sort((a, b) =>
     (endpointRanks.get(endpointListKey(a)) ?? endpointOrder.length) -
     (endpointRanks.get(endpointListKey(b)) ?? endpointOrder.length),
   );
@@ -503,7 +532,7 @@ function OverviewContent({ deviceId, contextKey, scanEnabled, onRetry }: {
       {scanDenied && (
         <ErrorState
           title="Not permitted"
-          message="Network discovery is not permitted. Showing configured endpoints with their last-known status."
+          message="Network discovery is not permitted. Endpoint and service statuses are unknown."
           onRetry={onRetry}
         />
       )}
@@ -514,6 +543,13 @@ function OverviewContent({ deviceId, contextKey, scanEnabled, onRetry }: {
             if (isPortsError) void refetchPorts();
             if (isRangeError) void refetchRange();
           }}
+        />
+      )}
+      {scanEnabled && !scanDenied && overviewQuery.isError && (
+        <ErrorState
+          title="Network scan unavailable"
+          message="Automatic scan unavailable. Custom scan results, if present, show their last observed status."
+          onRetry={() => { void overviewQuery.refetch(); }}
         />
       )}
       <div className="px-3">

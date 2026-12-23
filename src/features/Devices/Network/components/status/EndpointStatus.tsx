@@ -8,14 +8,17 @@ type Status = "offline" | "online" | "unknown"
 interface props {
   value: Status
   type?: "text" | "icon"
+  lastObservedAt?: number
 }
 
 const STATUS_LABEL: Record<Status, string> = { online: "Online", offline: "Offline", unknown: "Unknown" };
 
 /** Shows the status on hover and on click (for touch and keyboard users). */
-function StatusIcon({ value, children }: { value: Status; children: ReactNode }) {
+function StatusIcon({ value, children, lastObservedAt }: { value: Status; children: ReactNode; lastObservedAt?: number }) {
   const [open, setOpen] = useState(false);
-  const text = `Connection status: ${STATUS_LABEL[value]}`;
+  const text = lastObservedAt
+    ? `Last scan: ${STATUS_LABEL[value]} (${new Date(lastObservedAt).toLocaleString()})`
+    : `Connection status: ${STATUS_LABEL[value]}`;
 
   return (
     <TooltipProvider delayDuration={100}>
@@ -36,7 +39,10 @@ function StatusIcon({ value, children }: { value: Status; children: ReactNode })
   );
 }
 
-export default function EndpointStatus({ value, type = "icon" }: props) {
+export default function EndpointStatus({ value, type = "icon", lastObservedAt }: props) {
+  if (lastObservedAt && value !== "unknown" && type === "text") {
+    return <Badge variant="outline" title={`Scanned ${new Date(lastObservedAt).toLocaleString()}`}>Last scan: {STATUS_LABEL[value]}</Badge>;
+  }
   if (value==="unknown" && type == "text") {
     return <Badge variant="outline" className="text-orange-600 border-orange-600">Unknown</Badge>
   }
@@ -55,7 +61,7 @@ export default function EndpointStatus({ value, type = "icon" }: props) {
 
   if (value === "offline" && type === "icon") {
     return (
-      <StatusIcon value={value}><Unplug className="w-5 h-5 text-red-500"/></StatusIcon>
+      <StatusIcon value={value} lastObservedAt={lastObservedAt}><Unplug className="w-5 h-5 text-red-500"/></StatusIcon>
     )
   }
 
@@ -64,7 +70,7 @@ export default function EndpointStatus({ value, type = "icon" }: props) {
   }
 
   if ( value === "online" && type == "icon") {
-    return <StatusIcon value={value}><Plug className="w-5 h-5 text-green-500"/></StatusIcon>
+    return <StatusIcon value={value} lastObservedAt={lastObservedAt}><Plug className="w-5 h-5 text-green-500"/></StatusIcon>
   }
 
   return "no icon for status"

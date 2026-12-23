@@ -25,7 +25,7 @@ export default function InlineCustomFieldAdder({ existingKeys, onAdd }: InlineCu
   };
 
   return (
-    <div className="border-t border-slate-100 pt-2">
+    <div className="mt-3 border-t border-slate-100 pt-2">
       {isAdding ? (
         <div className="flex flex-wrap items-end gap-2">
           <label className="min-w-32 flex-1 text-[11px] text-muted-foreground">

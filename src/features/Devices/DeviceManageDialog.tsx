@@ -20,7 +20,15 @@ function Message({ kind, children }: { kind: "error" | "success" | "warning"; ch
 }
 
 // ─── Create Device Dialog ─────────────────────────────────────────────────────
-export default function DeviceManageDialog({ canCreate }: { canCreate: boolean }) {
+export default function DeviceManageDialog({
+  canCreate, permissionError, permissionRetrying = false, onRetryPermissions, onOpenChange,
+}: {
+  canCreate: boolean | undefined;
+  permissionError?: string;
+  permissionRetrying?: boolean;
+  onRetryPermissions?: () => void;
+  onOpenChange?: (open: boolean) => void;
+}) {
   const [open, setOpen] = useState(false);
   const [deviceId, setDeviceId] = useState("");
   const [authType, setAuthType] = useState("sas");
@@ -56,8 +64,9 @@ export default function DeviceManageDialog({ canCreate }: { canCreate: boolean }
     setOpen(true); setDeviceId(""); setAuthType("sas"); setRegistrationId("");
     setTypeId(""); setFieldValues({});
     setError(null); setSuccess(null);
+    onOpenChange?.(true);
   };
-  const closeDialog = () => { setOpen(false); setError(null); setSuccess(null); };
+  const closeDialog = () => { setOpen(false); setError(null); setSuccess(null); onOpenChange?.(false); };
 
   const handleTypeChange = (newTypeId: string) => {
     setTypeId(newTypeId);
@@ -100,7 +109,9 @@ export default function DeviceManageDialog({ canCreate }: { canCreate: boolean }
 
   return (
     <>
-      <Button disabled={!canCreate} title={!canCreate ? "You do not have permission to create devices." : undefined} onClick={openDialog}>Add Device</Button>
+      {canCreate !== undefined && (
+        <Button disabled={!canCreate} title={!canCreate ? "You do not have permission to create devices." : undefined} onClick={openDialog}>Add Device</Button>
+      )}
 
       <Dialog open={open} onOpenChange={(next) => !next && closeDialog()}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -110,6 +121,21 @@ export default function DeviceManageDialog({ canCreate }: { canCreate: boolean }
           </DialogHeader>
 
           <div className="flex flex-col gap-4">
+            {!success && permissionError && (
+              <InlineAlert action={onRetryPermissions && (
+                <Button variant="outline" size="sm" disabled={permissionRetrying} onClick={onRetryPermissions}>
+                  {permissionRetrying ? "Checking..." : "Try again"}
+                </Button>
+              )}>
+                Could not verify device creation permission: {permissionError}. Your draft has been preserved.
+              </InlineAlert>
+            )}
+            {!success && !permissionError && canCreate === undefined && (
+              <p role="status" className="text-sm text-muted-foreground">Checking device creation permission...</p>
+            )}
+            {!success && canCreate === false && (
+              <Message kind="warning">You no longer have permission to create devices. Your draft has been preserved.</Message>
+            )}
             {platformIncomplete && (
               <Message kind="warning">
                 Devices can only be created once the platform is fully configured. Missing device settings:{" "}
@@ -226,7 +252,7 @@ export function DeleteDeviceButton({ deviceId, canDelete, onDelete }: { deviceId
           event.stopPropagation();
           onDelete();
         }}
-        className={`h-8 w-8 text-muted-foreground hover:text-destructive ${canDelete ? "opacity-0 focus-visible:opacity-100 group-hover:opacity-100" : "opacity-50"}`}
+        className={`h-8 w-8 ${canDelete ? "text-destructive hover:text-destructive" : "text-muted-foreground"}`}
         title={canDelete ? "Delete device" : "You do not have permission to delete this device."}
         aria-label={`Delete device ${deviceId}`}
       >

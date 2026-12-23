@@ -123,6 +123,24 @@ describe("ExtensionOutlet", () => {
     setup({ target: "module", placement: "replace:config", fallback: <p>built-in view</p> });
     expect(await screen.findByText("Acme unavailable, showing the built-in view")).toBeTruthy();
     expect(screen.getByText("built-in view")).toBeTruthy();
+    expect(loadMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("service browse waits for contributions and renders only the first matching panel", async () => {
+    contributionsMock.mockReturnValue({ contributions: [], isLoading: true });
+    const { rerender } = setup({ target: "service", placement: "browse", fallback: <p>built-in view</p> });
+    expect(screen.getByText("Loading browser...")).toBeTruthy();
+    expect(screen.queryByText("built-in view")).toBeNull();
+    contributionsMock.mockReturnValue({
+      contributions: [{ ...c, extension: "a" }, { ...c, extension: "b" }], isLoading: false,
+    });
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <ExtensionOutlet target="service" placement="browse" context={{}} fallback={<p>built-in view</p>} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findAllByText("panel body")).toHaveLength(1);
+    expect(loadMock).toHaveBeenCalledTimes(1);
   });
 
   it("replace:page renders only the first matching extension, without the card, and falls back to the built-in page", async () => {

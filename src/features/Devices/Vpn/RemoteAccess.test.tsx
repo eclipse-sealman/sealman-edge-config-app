@@ -58,4 +58,13 @@ describe("RemoteAccess VPN permission", () => {
     expect(screen.getByText("WebVNC")).toBeInTheDocument();
     expect(screen.queryByText("Access Restricted")).not.toBeInTheDocument();
   });
+
+  it.each([
+    ["web-ftp", "WebFTP"],
+    ["connect-device", "Connect Device"],
+  ])("does not offer %s and redirects its old route to VPN", (path, label) => {
+    renderRoute(path);
+    expect(screen.queryByRole("link", { name: label })).not.toBeInTheDocument();
+    expect(screen.getByText("VPN page")).toBeInTheDocument();
+  });
 });

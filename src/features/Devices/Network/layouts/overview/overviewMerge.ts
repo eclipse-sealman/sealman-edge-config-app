@@ -1,4 +1,59 @@
 import type { MappedEndpoint, MappedPort } from "@/generated/edge-administration/hooks/network/usePostNetworkOverview";
+import type { ScanResult } from "@/generated/edge-administration/hooks/network/usePostDeviceNetworkDiscover";
+
+export interface ScanObservation {
+  networkDefinition: string;
+  subnetMask: number;
+  ports: number[];
+  results: ScanResult[];
+  lastObservedAt?: number;
+  unavailable?: boolean;
+}
+
+export function lastObservedAt(value: MappedEndpoint | MappedPort): number | undefined {
+  return "lastObservedAt" in value && typeof value.lastObservedAt === "number" ? value.lastObservedAt : undefined;
+}
+
+function ipv4Number(ip: string): number | undefined {
+  const parts = ip.split(".");
+  if (parts.length !== 4 || parts.some((part) => !/^\d+$/.test(part) || Number(part) > 255)) return undefined;
+  return parts.reduce((value, part) => (value * 256 + Number(part)) >>> 0, 0);
+}
+
+/** Only a completed scan covering a host or port can establish its current status. */
+export function applyScanObservations(endpoints: MappedEndpoint[], observations: ScanObservation[]): MappedEndpoint[] {
+  return endpoints.map((endpoint) => {
+    const ip = endpoint.ip ? ipv4Number(endpoint.ip) : undefined;
+    const coveringScans = ip === undefined ? [] : observations.filter((observation) => {
+      const network = ipv4Number(observation.networkDefinition);
+      if (network === undefined || !Number.isInteger(observation.subnetMask) || observation.subnetMask < 0 || observation.subnetMask > 32) return false;
+      const mask = observation.subnetMask === 0 ? 0 : (0xffffffff << (32 - observation.subnetMask)) >>> 0;
+      return (ip & mask) === (network & mask);
+    });
+    const hostScan = coveringScans.find((scan) => scan.ports.length > 0);
+    const host = hostScan?.results.find((result) => result.ip === endpoint.ip);
+    const status = hostScan && !hostScan.unavailable ? host?.status ?? "offline" : "unknown";
+    return {
+      ...endpoint,
+      status,
+      lastObservedAt: status !== "unknown" ? hostScan?.lastObservedAt : undefined,
+      lastStatusChange: status !== "unknown" && status === endpoint.status ? endpoint.lastStatusChange : null,
+      ports: endpoint.ports.map((port) => {
+        const portNumber = port.port;
+        const scan = portNumber == null ? undefined : coveringScans.find((item) => item.ports.includes(portNumber));
+        const observedHost = scan?.results.find((result) => result.ip === endpoint.ip);
+        const portStatus = scan && !scan.unavailable && portNumber != null
+          ? observedHost?.ports?.[String(portNumber)]?.status ?? "offline" : "unknown";
+        return {
+          ...port,
+          status: portStatus,
+          lastObservedAt: portStatus !== "unknown" ? scan?.lastObservedAt : undefined,
+          lastStatusChange: portStatus !== "unknown" && portStatus === port.status ? port.lastStatusChange : null,
+        };
+      }),
+    };
+  });
+}
 
 /**
  * Stable key for an overview row and for its accordion selection: configured endpoints by

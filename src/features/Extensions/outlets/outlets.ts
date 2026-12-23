@@ -1,5 +1,5 @@
-export type OutletTarget = "global" | "device" | "endpoint" | "module";
-export type OutletPlacement = "section" | "field-row" | "tab" | "page" | "replace:config" | "replace:page";
+export type OutletTarget = "global" | "device" | "endpoint" | "service" | "module";
+export type OutletPlacement = "section" | "field-row" | "tab" | "page" | "replace:config" | "replace:page" | "browse";
 
 export type OutletInfo = {
   target: OutletTarget;
@@ -11,7 +11,7 @@ export type OutletInfo = {
   /** Context fields the host passes to a panel here, offered as `when` suggestions. */
   contextFields: readonly string[];
   /** What the exposed component must expect, shown when moving a panel between locations. */
-  componentKind: "module" | "device" | "endpoint" | "field-row" | "global";
+  componentKind: "module" | "device" | "endpoint" | "service" | "field-row" | "global";
 };
 
 /** The outlets this app version renders. Contributions for any other pair are ignored. */
@@ -48,6 +48,14 @@ export const SUPPORTED_OUTLETS: ReadonlyArray<OutletInfo> = [
     description: "A card on the device info page.",
     contextFields: ["deviceId", "deviceTypeId"],
     componentKind: "device",
+  },
+  {
+    target: "service",
+    placement: "browse",
+    label: "Service browser",
+    description: "The Browse dialog for a configured FTP service in Assets.",
+    contextFields: ["deviceId", "deviceTypeId", "endpointId", "endpointTypeId", "serviceId", "serviceTypeId", "browserKind"],
+    componentKind: "service",
   },
   {
     target: "endpoint",

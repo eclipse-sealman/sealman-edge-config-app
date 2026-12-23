@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MappedEndpoint, MappedPort } from "@/generated/edge-administration/hooks/network/usePostNetworkOverview";
-import { endpointListKey, mergeConfiguredEndpoints, mergeEndpointsByIp, portListKey } from "../overviewMerge";
+import { applyScanObservations, endpointListKey, lastObservedAt, mergeConfiguredEndpoints, mergeEndpointsByIp, portListKey } from "../overviewMerge";
 
 function endpoint(overrides: Partial<MappedEndpoint>): MappedEndpoint {
   return { ip: "10.0.0.1", status: "unknown", source: "configured", ports: [], ...overrides };
@@ -9,6 +9,57 @@ function endpoint(overrides: Partial<MappedEndpoint>): MappedEndpoint {
 function port(overrides: Partial<MappedPort>): MappedPort {
   return { status: "unknown", source: "configured", ...overrides };
 }
+
+describe("scan observations", () => {
+  const cached = endpoint({
+    endpoint_id: "a", status: "online", lastStatusChange: "2026-01-01",
+    ports: [port({ port: 21, status: "online", lastStatusChange: "2026-01-01" }), port({ port: 80, status: "online" })],
+  });
+  const scan = {
+    networkDefinition: "10.0.0.0", subnetMask: 24, ports: [21],
+    results: [{ ip: "10.0.0.1", status: "online" as const, ports: { "21": { status: "online" as const } } }],
+  };
+
+  it("does not present persisted status as live without a covering scan", () => {
+    const [result] = applyScanObservations([cached], []);
+    expect(result.status).toBe("unknown");
+    expect(result.lastStatusChange).toBeNull();
+    expect(result.ports.map((item) => item.status)).toEqual(["unknown", "unknown"]);
+  });
+
+  it("uses live status only for covered hosts and ports", () => {
+    const [result, outside] = applyScanObservations([cached, { ...cached, ip: "10.0.1.1" }], [scan]);
+    expect(result.status).toBe("online");
+    expect(result.ports.map((item) => item.status)).toEqual(["online", "unknown"]);
+    expect(outside.status).toBe("unknown");
+    expect(outside.ports[0].status).toBe("unknown");
+  });
+
+  it("marks a covered missing host or service offline, but an empty-port scan unknown", () => {
+    const [missingHost] = applyScanObservations([cached], [{ ...scan, results: [] }]);
+    expect(missingHost.status).toBe("offline");
+    expect(missingHost.ports.map((item) => item.status)).toEqual(["offline", "unknown"]);
+    const [missingService] = applyScanObservations([cached], [{ ...scan, results: [{ ...scan.results[0], ports: {} }] }]);
+    expect(missingService.status).toBe("online");
+    expect(missingService.ports[0].status).toBe("offline");
+    const [empty] = applyScanObservations([cached], [{ ...scan, ports: [], results: [] }]);
+    expect(empty.status).toBe("unknown");
+  });
+
+  it("labels custom observations and lets a newer covering scan take precedence", () => {
+    const custom = { ...scan, lastObservedAt: 1234 };
+    const [lastScan] = applyScanObservations([cached], [custom]);
+    expect(lastObservedAt(lastScan)).toBe(1234);
+    expect(lastObservedAt(lastScan.ports[0])).toBe(1234);
+    const [refreshed] = applyScanObservations([cached], [{ ...scan, results: [] }, custom]);
+    expect(refreshed.status).toBe("offline");
+    expect(lastObservedAt(refreshed)).toBeUndefined();
+    const [unavailable] = applyScanObservations([cached], [{ ...scan, unavailable: true }, custom]);
+    expect(unavailable.status).toBe("unknown");
+    expect(unavailable.ports[0].status).toBe("unknown");
+    expect(lastObservedAt(unavailable)).toBeUndefined();
+  });
+});
 
 describe("endpointListKey", () => {
   it("uses endpoint_id when there is one", () => {
