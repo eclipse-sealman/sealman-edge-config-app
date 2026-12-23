@@ -183,15 +183,22 @@ export default function TypesManager({
         </Button>
       </div>
 
-      <div className="border rounded-md overflow-hidden">
-        <table className="w-full text-sm border-separate border-spacing-0">
+      <div className="border rounded-md overflow-x-auto">
+        <table className="w-full min-w-[44rem] table-fixed text-sm border-separate border-spacing-0">
+          <colgroup>
+            <col className="w-[28%]" />
+            <col className="w-[20%]" />
+            <col />
+            <col className="w-24" />
+            <col className="w-28" />
+          </colgroup>
           <thead>
             <tr className="bg-gradient-to-r from-slate-100 to-slate-50">
               <th className="px-4 py-3 text-left font-semibold text-muted-foreground border-b">Type ID</th>
               <th className="px-4 py-3 text-left font-semibold text-muted-foreground border-b">Label</th>
               <th className="px-4 py-3 text-left font-semibold text-muted-foreground border-b">Description</th>
-              <th className="px-4 py-3 text-center font-semibold text-muted-foreground border-b w-24">Fields</th>
-              <th className="px-4 py-3 text-center font-semibold text-muted-foreground border-b w-28">Action</th>
+              <th className="px-4 py-3 text-center font-semibold text-muted-foreground border-b">Fields</th>
+              <th className="px-4 py-3 text-center font-semibold text-muted-foreground border-b">Action</th>
             </tr>
           </thead>
           <tbody>
@@ -213,9 +220,9 @@ export default function TypesManager({
                   key={type.type_id}
                   className="bg-background hover:bg-muted/40 transition-colors border-b last:border-b-0"
                 >
-                  <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{type.type_id}</td>
-                  <td className="px-4 py-3 font-medium">{type.label}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{type.description || "-"}</td>
+                  <td className="px-4 py-3 font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]">{type.type_id}</td>
+                  <td className="px-4 py-3 font-medium [overflow-wrap:anywhere]">{type.label}</td>
+                  <td className="px-4 py-3 text-muted-foreground [overflow-wrap:anywhere]">{type.description || "-"}</td>
                   <td className="px-4 py-3 text-center">{Object.keys(type.fields).length}</td>
                   <td className="px-3 py-2">
                     <div className="flex items-center justify-center gap-2">

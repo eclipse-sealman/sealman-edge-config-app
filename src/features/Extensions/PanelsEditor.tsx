@@ -37,6 +37,7 @@ const COMPONENT_KIND_NOTE: Record<string, string> = {
   module: "a module context (device and module ids)",
   device: "a device context",
   endpoint: "an endpoint context",
+  service: "a service context (device, endpoint and service ids and address)",
   "field-row": "endpoint context plus row props (fieldKey, item, updateItem)",
   global: "only the signed-in user",
 };

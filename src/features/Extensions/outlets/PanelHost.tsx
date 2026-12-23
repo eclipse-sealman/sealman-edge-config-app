@@ -46,7 +46,9 @@ class PanelErrorBoundary extends Component<
   }
 
   componentDidUpdate(prev: { resetKey: string }) {
-    if (this.state.error && prev.resetKey !== this.props.resetKey) this.setState({ error: null });
+    if (this.state.error && prev.resetKey !== this.props.resetKey) {
+      this.setState((s) => ({ error: null, attempt: s.attempt + 1 }));
+    }
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
@@ -73,14 +75,9 @@ type ContributionPanelProps = {
   extraProps?: Record<string, unknown>;
 };
 
-function ContributionPanel({ contribution: c, contextKey, onDataChanged, extraProps }: ContributionPanelProps) {
-  // The cache, not this memo, keeps the identity: this component sits inside the Suspense
-  // boundary, so its memo is discarded on every retry while the panel is still loading.
-  const Panel = useMemo(
-    () => getLazyExtensionPanel(c),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [c.extension, c.entry, c.module]
-  );
+function ContributionPanel({ contextKey, onDataChanged, extraProps, Panel }: ContributionPanelProps & {
+  Panel: ReturnType<typeof getLazyExtensionPanel>;
+}) {
   const api = useMemo(() => createExtensionApi(), []);
   // Lazy chunks load after the first render, so the session must stay renewed while a panel is mounted.
   useEffect(() => retainAssetSession(), []);
@@ -103,6 +100,21 @@ function ContributionPanel({ contribution: c, contextKey, onDataChanged, extraPr
   return <Panel {...props} {...extraProps} />;
 }
 
+function PanelAttempt(panel: ContributionPanelProps) {
+  const { extension, entry, module } = panel.contribution;
+  // This component sits outside Suspense, keeping even a rejected lazy component stable until retry.
+  const Panel = useMemo(
+    () => getLazyExtensionPanel(panel.contribution),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [extension, entry, module]
+  );
+  return (
+    <Suspense fallback={<Loader2 className="animate-spin" size={16} />}>
+      <ContributionPanel {...panel} Panel={Panel} />
+    </Suspense>
+  );
+}
+
 type PanelHostProps = ContributionPanelProps & {
   /** Shown instead of the panel when it fails to load or render. */
   errorFallback: ReactNode;
@@ -114,9 +126,7 @@ export default function PanelHost({ errorFallback, ...panel }: PanelHostProps) {
   // Keyed by the contribution, not the context: a new context is a prop update, not a remount.
   return (
     <PanelErrorBoundary key={`${extension}|${entry}|${module}`} resetKey={panel.contextKey} fallback={errorFallback}>
-      <Suspense fallback={<Loader2 className="animate-spin" size={16} />}>
-        <ContributionPanel {...panel} />
-      </Suspense>
+      <PanelAttempt {...panel} />
     </PanelErrorBoundary>
   );
 }

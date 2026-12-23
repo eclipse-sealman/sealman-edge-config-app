@@ -1,16 +1,17 @@
 import { Fragment } from "react";
 import type { ReactNode } from "react";
+import { LoadingState } from "@/components/ui/page-state";
 import PanelHost from "./PanelHost";
-import type { OutletPlacement, OutletTarget } from "./outlets";
+import type { OutletTarget } from "./outlets";
 import { useContributions, type Contribution } from "./useExtensionUi";
 
 type ExtensionOutletProps = {
   target: OutletTarget;
-  placement: "section" | "field-row" | "replace:config" | "replace:page";
+  placement: "section" | "field-row" | "replace:config" | "replace:page" | "browse";
   /** Passed to each panel as `props.context`; also filters contributions by their `when`. */
   context: object;
   onDataChanged?: () => void;
-  /** Replace placement: the built-in view, shown when no extension matches or the panel fails. */
+  /** Single-panel placements: the built-in view, shown when no extension matches or the panel fails. */
   fallback?: ReactNode;
   /** field-row placement: row props (fieldKey, item, updateItem) passed to the panel. */
   extraProps?: Record<string, unknown>;
@@ -24,13 +25,13 @@ export default function ExtensionOutlet({
   fallback = null,
   extraProps,
 }: ExtensionOutletProps) {
-  const { contributions } = useContributions(
+  const { contributions, isLoading } = useContributions(
     target,
-    placement as OutletPlacement,
+    placement,
     context as Record<string, unknown>
   );
   const contextKey = JSON.stringify(context);
-  const isReplace = placement.startsWith("replace:");
+  const isReplace = placement.startsWith("replace:") || placement === "browse";
 
   const render = (c: Contribution, errorFallback: ReactNode) => (
     <PanelHost
@@ -43,12 +44,15 @@ export default function ExtensionOutlet({
   );
 
   if (isReplace) {
+    if (placement === "browse" && isLoading) return <LoadingState label="Loading browser..." />;
     const first = contributions[0];
     if (!first) return <>{fallback}</>;
     return render(
       first,
       <>
-        <p className="text-sm text-muted-foreground">{first.label} unavailable, showing the built-in view</p>
+        <p className="text-sm text-muted-foreground">
+          {placement === "browse" ? `${first.label} unavailable` : `${first.label} unavailable, showing the built-in view`}
+        </p>
         {fallback}
       </>
     );

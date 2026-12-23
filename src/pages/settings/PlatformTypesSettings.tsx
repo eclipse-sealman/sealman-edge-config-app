@@ -135,7 +135,7 @@ export default function PlatformTypesSettings() {
           types={serviceTypesQuery.data ?? []}
           isLoading={serviceTypesQuery.isLoading}
           canEdit={canEdit}
-          browserKindOptions={listRegisteredBrowsers()}
+          browserKindOptions={[...listRegisteredBrowsers(), { value: "ftp", label: "WebFTP (extension)" }]}
           defaultFields={SERVICE_TYPE_DEFAULT_FIELDS}
           defaultMapping={SERVICE_TYPE_DEFAULT_MAPPING}
           roleOptions={SERVICE_ROLE_OPTIONS}

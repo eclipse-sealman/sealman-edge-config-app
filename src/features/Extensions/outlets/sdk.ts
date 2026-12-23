@@ -9,6 +9,13 @@ export type BaseContext = { user: { id: string; name: string } };
 export type GlobalContext = BaseContext;
 export type DeviceContext = BaseContext & { deviceId: string; deviceTypeId: string; canEdit: boolean };
 export type EndpointContext = DeviceContext & { endpointId: string; endpointTypeId: string };
+export type ServiceBrowseContext = EndpointContext & {
+  serviceId: string;
+  serviceTypeId: string;
+  browserKind: string;
+  ip: string;
+  port: number;
+};
 export type ModuleContext = DeviceContext & { moduleId: string; moduleType: string; moduleVersion: string };
 export type FieldRowProps = PanelProps<EndpointContext> & {
   fieldKey: string;

@@ -25,7 +25,7 @@ export default function DefaultScanPortsCard({ canEdit = true }: { canEdit?: boo
   const addPort = async () => {
     if (!canEdit) return;
     const port = Number(portInput);
-    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    if (!/^\d+$/.test(portInput) || !Number.isInteger(port) || port < 1 || port > 65535) {
       toast.error("Enter a valid port (1-65535)");
       return;
     }
@@ -56,10 +56,14 @@ export default function DefaultScanPortsCard({ canEdit = true }: { canEdit?: boo
 
       <div className="flex gap-2">
         <input
-          type="number"
+          type="text"
+          inputMode="numeric"
+          aria-label="Port number"
           disabled={!canEdit}
           value={portInput}
-          onChange={(e) => setPortInput(e.target.value)}
+          onChange={(e) => {
+            if (/^\d*$/.test(e.target.value)) setPortInput(e.target.value);
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();

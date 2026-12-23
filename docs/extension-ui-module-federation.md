@@ -60,6 +60,7 @@ sequenceDiagram
 Extension bundles are **never** requested from the extension's own server. Every file is requested from the app's origin under `/ext-ui/<extension-name>/...`, and one generic route sends that whole prefix to the Sealman API. The API authenticates the request, checks the current extension state and permission, and streams the file from the extension's private bundle server (its upstream of type `ui`).
 
 - **Session.** The host calls `POST /ext-ui/_session` on the **app origin** (never `VITE_API_URI`: the cookie must be host-only on the host that serves `/ext-ui/`) with the normal bearer token. The API answers with a `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/ext-ui/` cookie holding an opaque secret; only a hash is stored in PostgreSQL (`extension_asset_sessions`). No JWT and no refresh token is copied into it. The cookie works for assets only: all other API calls still need the bearer token.
+- **Local Vite.** Set `EXTENSION_ASSET_PROXY_TARGET=http://127.0.0.1:5000` in `.env.local` and restart Vite to proxy `/ext-ui/` to the loopback API. The API must allow the exact app origin, and the browser must support the Secure cookie on that origin. See the local setup in the README.
 - **Lifetime.** At most 10 minutes (`EXTENSIONS_ASSET_SESSION_TTL_SECONDS`), never longer than the JWT that created or renewed it. The host renews it with the bearer token while an extension panel is mounted, and again when the tab regains focus. Renewing keeps the same cookie value. Logout (`DELETE /ext-ui/_session`) revokes it before the provider logout.
 - **Every request is checked again**: user exists, session not expired or revoked, token issuer unchanged, extension enabled, UI migrated, and the bundle permission (`required_action` of the `ui` upstream, none by default = any signed-in user). Removing the permission or disabling the extension affects the next request. Code that is already loaded in a tab stays loaded.
 - **One identity per browser profile.** The cookie is shared by all tabs. Tabs coordinate over a `BroadcastChannel`: when another tab establishes a session for a different account, this tab stops renewing and its next load shows "Another account is signed in in a different tab" with a "Use this account here" action. Account switches through the identity provider reach all tabs through the provider's own session.
@@ -121,6 +122,7 @@ Where the bundle comes from is declared by an upstream of type **`ui`** (at most
 | `device` / `tab` | Device tab `/devices/<id>/x/<extension>/<path>` | `user`, `deviceId`, `deviceTypeId`, `canEdit`, `subPath` |
 | `device` / `section` | Device **Info** tab, as a card below the built-in cards | `user`, `deviceId`, `deviceTypeId`, `canEdit` |
 | `endpoint` / `section` | Endpoint details page, as a card | device fields + `endpointId`, `endpointTypeId` |
+| `service` / `browse` | Assets → configured FTP service → Browse | endpoint fields + `serviceId`, `serviceTypeId`, `browserKind`, `ip`, `port` |
 | `module` / `tab` | A tab appended to the module page's tab bar, `/devices/<id>/applications/<module>/x/<extension>/<path>` | device fields + `moduleId`, `moduleType`, `moduleVersion`, `subPath` |
 | `module` / `replace:config` | The module page's **Configuration** tab, instead of the built-in template view (the Raw JSON, History, Methods, Reported and Logs tabs stay) | device fields + `moduleId`, `moduleType`, `moduleVersion` |
 | `module` / `replace:page` | **Everything** of the module page below its header (tab bar and all tabs, built-in and appended), instead of the built-in page | device fields + `moduleId`, `moduleType`, `moduleVersion` |
@@ -128,6 +130,7 @@ Where the bundle comes from is declared by an upstream of type **`ui`** (at most
 - `user` is `{ id, name }`. `canEdit` reflects the user's edit permission in that place. Use it to show or hide editing; the API still checks every request.
 - `subPath`: the rest of the URL after your page or tab path, for your own sub-routes.
 - `replace:*`: only the first matching contribution is used. If it fails to load, the built-in view is shown with a short note. Core rejects two enabled extensions replacing the same spot. The page header (module name, status badges, the application's message) always stays, so users see which module and state they are looking at. `replace:page` takes precedence over `replace:config`, which is not rendered then.
+- `service` / `browse` uses the first matching contribution (sorted by label, then extension); if none matches or the panel fails, an unavailable message is shown. Currently only configured services with `browserKind` `ftp` use this outlet. Set the FTP service type's browser kind to WebFTP in Asset Configuration; existing types with no browser kind must be updated explicitly. `ip` is the endpoint's IP and `port` the selected service's port, both required. `canEdit` reflects device endpoint-write permission. Use `when: { "browserKind": ["ftp"] }` to restrict a WebFTP panel to FTP.
 
 ## 6. The panel contract
 
@@ -144,6 +147,9 @@ export type PanelProps<Context> = {
 export type BaseContext = { user: { id: string; name: string } };
 export type DeviceContext = BaseContext & { deviceId: string; deviceTypeId: string; canEdit: boolean };
 export type EndpointContext = DeviceContext & { endpointId: string; endpointTypeId: string };
+export type ServiceBrowseContext = EndpointContext & {
+  serviceId: string; serviceTypeId: string; browserKind: string; ip: string; port: number;
+};
 export type ModuleContext = DeviceContext & { moduleId: string; moduleType: string; moduleVersion: string };
 export type RoutedContext<C> = C & { subPath: string };
 ```

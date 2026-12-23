@@ -8,6 +8,7 @@ import { PERMISSION_KEYS } from "@/features/authorization/permissions/permission
 import AssignEndpointDialog from "./AssignEndpointDialog";
 import AssignServiceDialog from "./AssignServiceDialog";
 import BrowseDialog from "./BrowseDialog";
+import ServiceBrowseDialog from "./ServiceBrowseDialog";
 import type { BrowseTarget, EndpointDisplay } from "./endpointLogic";
 import { useShowConnectionState } from "./connectionStateContext";
 
@@ -103,6 +104,10 @@ export function PortActions({
 }) {
   const target = resolveBrowseTarget(endpoint.ip, port.port);
   const kind = port.browser_kind;
+  const service = endpoint.source === "configured" && port.source === "configured" &&
+    endpoint.endpoint_id && endpoint.type_id && port.service_id && port.type_id
+    ? { endpointId: endpoint.endpoint_id, endpointTypeId: endpoint.type_id, serviceId: port.service_id, serviceTypeId: port.type_id }
+    : undefined;
   // Without connection states (network scan disabled) there's nothing to gate Browse on.
   const browseBlocked = useShowConnectionState() && port.status !== "online";
   return (
@@ -121,7 +126,7 @@ export function PortActions({
           Assign
         </GuardedButton>
       )}
-      {kind && target && (
+      {kind && target && (kind !== "ftp" || service) && (
         <Button
           variant="outline"
           size="sm"
@@ -129,7 +134,7 @@ export function PortActions({
           title={browseBlocked ? "Only available while the service is online" : undefined}
           onClick={(e) => {
             e.stopPropagation();
-            onBrowse({ kind, ...target });
+            onBrowse({ kind, ...target, ...(kind === "ftp" && service ? { service } : {}) });
           }}
         >
           Browse
@@ -183,7 +188,14 @@ export function EndpointDialogs({
         />
       )}
 
-      {browsing && (
+      {browsing?.kind === "ftp" && browsing.service ? (
+        <ServiceBrowseDialog
+          deviceId={deviceId}
+          target={{ ...browsing.service, browserKind: browsing.kind, ip: browsing.ip, port: browsing.port }}
+          onClose={() => setBrowsing(null)}
+          onChanged={onCreated}
+        />
+      ) : browsing && (
         <BrowseDialog
           open
           onOpenChange={(open) => !open && setBrowsing(null)}

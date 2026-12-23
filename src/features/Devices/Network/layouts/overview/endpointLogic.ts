@@ -9,6 +9,12 @@ export interface BrowseTarget {
   kind: string;
   ip: string;
   port: number;
+  service?: {
+    endpointId: string;
+    endpointTypeId: string;
+    serviceId: string;
+    serviceTypeId: string;
+  };
 }
 
 export interface EndpointDisplay {

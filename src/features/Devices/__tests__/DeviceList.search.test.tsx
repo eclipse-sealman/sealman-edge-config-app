@@ -36,6 +36,9 @@ vi.mock("@/generated/edge-administration/hooks/devices/useColumnValues", () => (
 vi.mock("@/generated/edge-administration/hooks/useGetDevices/useGetDevices", () => ({
   default: () => ({ isLoading: false, isError: false, isSuccess: true, data: DEVICES, error: null }),
 }));
+vi.mock("@/features/authorization/permissions/use-device-management-permissions", () => ({
+  useDeviceManagementPermissions: () => ({ permissions: undefined, isError: false }),
+}));
 vi.mock("@/features/PlatformTypes/useDeviceMetadataFields", () => ({
   default: () => ({
     fields: [
@@ -89,7 +92,9 @@ function renderList(state?: StoreState) {
 const enabledFlags = () => searchDevices.mock.calls.map(([, enabled]) => enabled);
 const enabledRequestBodies = () => searchDevices.mock.calls.filter(([, enabled]) => enabled).map(([body]) => body);
 const rowIds = (table: ReturnType<typeof within>) =>
-  table.queryAllByRole("row").slice(1).map((row: HTMLElement) => within(row).queryByText(/^(1230|4560|7890)$/)?.textContent);
+  table.queryAllByRole("row").slice(1)
+    .map((row: HTMLElement) => within(row).queryByText(/^(1230|4560|7890)$/)?.textContent)
+    .filter((id: string | null | undefined): id is string => id != null);
 
 beforeEach(() => {
   useDeviceStore.setState({ searchChips: [], columnValueFilters: {}, globalFilter: "", columnFilters: [] });
@@ -105,10 +110,10 @@ describe("device list without search filters", () => {
     expect(screen.getByPlaceholderText("Search devices, endpoints, services")).toBeInTheDocument();
   });
 
-  it("puts 'Add Filter' next to the status pills", () => {
+  it("puts 'Apply Filters' next to the status pills", () => {
     renderList();
     const pills = screen.getByRole("button", { name: /Offline/ }).parentElement!;
-    expect(within(pills).getByRole("button", { name: "Add Filter" })).toBeInTheDocument();
+    expect(within(pills).getByRole("button", { name: "Apply Filters" })).toBeInTheDocument();
   });
 
   it("puts a filter icon on the metadata columns only", () => {
@@ -215,15 +220,17 @@ describe("device list with search filters", () => {
     expect(within(screen.getByRole("table")).queryByText("1230")).not.toBeInTheDocument();
   });
 
-  it("expands a row on click to show what matched, with 'Jump to Page'", async () => {
+  it("automatically expands matches, allows toggling, and provides 'Jump to Page'", async () => {
     const user = userEvent.setup();
     const state: StoreState = { searchChips: [{ type: "metadata", label: "Metadata", value: "city" }] };
     searchDevices.mockReturnValue(found("1230"));
     const table = renderList(state);
 
+    expect(table.getByText("City:")).toBeInTheDocument();
+    await user.click(table.getByText("1230"));
+    expect(screen.getByTestId("location")).toHaveTextContent(/^\/devices$/); // toggled, not opened
     expect(table.queryByText("City:")).not.toBeInTheDocument();
     await user.click(table.getByText("1230"));
-    expect(screen.getByTestId("location")).toHaveTextContent(/^\/devices$/); // expanded, not opened
     expect(table.getByText("City:")).toBeInTheDocument();
 
     await user.click(table.getByRole("button", { name: /Jump to Metadata page of device 1230/ }));
@@ -254,7 +261,6 @@ describe("device list with search filters", () => {
       },
     });
     const table = renderList(state);
-    await user.click(table.getByText("1230"));
     await user.click(table.getByRole("button", { name: /Jump to Endpoint page/ }));
     expect(screen.getByTestId("location")).toHaveTextContent("/devices/1230/assets?highlight=e1");
   });
@@ -288,6 +294,7 @@ describe("device list with search filters", () => {
     await user.click(table.getByRole("button", { name: "Filter Country Code" }));
     await user.click(screen.getByRole("checkbox", { name: "IND" }));
     await user.click(screen.getAllByRole("button", { name: /Add Filter/ })[0]);
+    await user.click(screen.getByRole("menuitem", { name: "Devices" }));
     await user.click(screen.getByRole("menuitem", { name: "City" }));
     await user.type(screen.getByRole("combobox", { name: "City value" }), "LKO{Enter}");
     await user.click(screen.getByRole("button", { name: /Offline/ }));
@@ -295,7 +302,7 @@ describe("device list with search filters", () => {
     const state = useDeviceStore.getState();
     expect(state.columnValueFilters).toEqual({ country_code: ["IND"] });
     expect(state.searchChips).toHaveLength(1);
-    expect(state.columnFilters).toEqual([{ id: "iotEdgeRuntime", value: "Disconnected" }]);
+    expect(state.columnFilters).toEqual([{ id: "onlineStatusEdge", value: "offline" }]);
     expect(rowIds(table)).toEqual(["4560"]);
   });
 });

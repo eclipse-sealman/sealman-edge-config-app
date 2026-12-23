@@ -41,6 +41,7 @@ describe("device management permissions", () => {
     expect(usePermissions).not.toHaveBeenCalled();
     const button = screen.getByRole("button", { name: "Delete device device-123" });
     expect(button.hasAttribute("disabled")).toBe(!canDelete);
+    expect(button).toHaveClass(canDelete ? "text-destructive" : "text-muted-foreground");
   });
 
   it("disables both actions while permissions are loading or unavailable", () => {

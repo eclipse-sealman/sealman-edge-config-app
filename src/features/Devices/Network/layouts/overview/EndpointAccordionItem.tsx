@@ -8,7 +8,7 @@ import { EndpointStatus } from "@/features/Devices/Network/components";
 import { MappedEndpoint, MappedPort } from "@/generated/edge-administration/hooks/network/usePostNetworkOverview";
 import { EndpointDialogs, EndpointPrimaryAction, PortActions, } from "./endpointShared";
 import { BrowseTarget, portNeedsAssignment, useEndpointDisplay } from "./endpointLogic";
-import { endpointListKey, portListKey } from "./overviewMerge";
+import { endpointListKey, lastObservedAt, portListKey } from "./overviewMerge";
 import { useShowConnectionState } from "./connectionStateContext";
 import { validateFields } from "@/features/PlatformTypes/FieldValueInput";
 import InlineMetadataField from "./InlineMetadataField";
@@ -283,8 +283,8 @@ export default function EndpointAccordionItem({ endpoint, deviceId, onCreated, o
             </div>
             <div className="flex shrink-0 items-center gap-2.5">
               {showState && (
-                <span className="flex w-21 justify-center">
-                  <EndpointStatus value={endpoint.status} type="text" />
+                <span className="flex justify-center">
+                  <EndpointStatus value={endpoint.status} type="text" lastObservedAt={lastObservedAt(endpoint)} />
                 </span>
               )}
               <span className="w-24 rounded bg-slate-100 px-2 py-0.5 text-center text-[11px] text-muted-foreground">
@@ -372,7 +372,7 @@ export default function EndpointAccordionItem({ endpoint, deviceId, onCreated, o
             )}
           </div>
           {(detailsOpen || editingEndpoint) && (
-            <dl className="grid gap-x-6 gap-y-3 border-t border-slate-100 py-3 sm:grid-cols-2 lg:grid-cols-4">
+            <dl className={`grid gap-x-6 gap-y-3 border-t border-slate-100 ${editingEndpoint ? "pt-3" : "py-3"} sm:grid-cols-2 lg:grid-cols-4`}>
               <div className="min-w-0">
                 <dt className="text-[11px] text-muted-foreground">Endpoint type</dt>
                 <dd className="mt-1 min-h-8 pt-1 text-[13px] font-medium">{endpoint.type_label ?? "Unidentified"}</dd>
@@ -478,9 +478,10 @@ export default function EndpointAccordionItem({ endpoint, deviceId, onCreated, o
                       setActivePortKey(key);
                     }}
                   >
-                    <span className={`h-2 w-2 rounded-full ${port.status === "online" ? "bg-green-600" : port.status === "offline" ? "bg-red-500" : "bg-slate-400"}`} />
+                    {showState && <span className={`h-2 w-2 rounded-full ${port.status === "online" ? "bg-green-600" : port.status === "offline" ? "bg-red-500" : "bg-slate-400"}`} />}
                     {port.type_label ?? "Unidentified"}
                     <span className="font-mono text-[11px] text-slate-500">{port.port ?? "-"}</span>
+                    {showState && lastObservedAt(port) && <span className="text-[10px] text-muted-foreground">Last scan</span>}
                   </button>
                 );
               })}
@@ -495,7 +496,7 @@ export default function EndpointAccordionItem({ endpoint, deviceId, onCreated, o
                     <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#5b96ee]">Service · {activePort.type_label ?? "Unidentified"}</span>
                     <strong className="block text-[13px] font-semibold">{activePort.type_label ?? "Unidentified"}</strong>
                   </div>
-                  {showState && <EndpointStatus value={endpoint.status} type="text" />}
+                  {showState && <EndpointStatus value={activePort.status} type="text" lastObservedAt={lastObservedAt(activePort)} />}
                   {portNeedsAssignment(activePort) && isConfigured && (
                     <Badge variant="outline" className="border-amber-400 bg-amber-100 text-amber-700">Not assigned</Badge>
                   )}
@@ -563,7 +564,7 @@ export default function EndpointAccordionItem({ endpoint, deviceId, onCreated, o
                     onChange={(value) => servicePortKey && setServiceValue(servicePortKey, value)}
                   />
                   <InlineMetadataField label="Endpoint" value={display.title} editing={false} />
-                  {showState && <InlineMetadataField label="Last status change" value={endpoint.lastStatusChange ?? "-"} editing={false} />}
+                  {showState && <InlineMetadataField label="Last status change" value={activePort.lastStatusChange ?? "-"} editing={false} />}
                   {Object.entries(serviceFields)
                     .filter(([key]) => key !== servicePortKey)
                     .map(([key, definition]) => {

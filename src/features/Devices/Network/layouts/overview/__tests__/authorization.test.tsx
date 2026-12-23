@@ -24,12 +24,16 @@ vi.mock("@/generated/edge-administration/hooks/network/usePostDeviceScanPorts", 
 vi.mock("react-toastify", () => ({ toast: { error: mocks.notify } }));
 vi.mock("../DiscoveredEndpointsCard", () => ({
   default: ({ endpoints, onEndpointCreated }: {
-    endpoints: { endpoint_id?: string | null; ip: string; ports: { service_id?: string | null }[] }[];
+    endpoints: { endpoint_id?: string | null; ip: string; status: string; lastObservedAt?: number; ports: { service_id?: string | null; status: string }[] }[];
     onEndpointCreated: () => void | Promise<unknown>;
   }) => (
     <div>{endpoints.map((endpoint) => <div key={endpoint.endpoint_id ?? endpoint.ip}
       data-testid="endpoint-row" data-endpoint-id={endpoint.endpoint_id}>
       <span>{endpoint.ip}</span>
+      <output aria-label={`Status for ${endpoint.ip}`} data-last-observed={endpoint.lastObservedAt !== undefined}
+        data-last-observed-at={endpoint.lastObservedAt}>
+        {endpoint.status}: {endpoint.ports.map((port) => port.status).join(", ")}
+      </output>
       <output aria-label={`Services for ${endpoint.ip}`}>
         {endpoint.ports.length} services: {endpoint.ports.map((port) => port.service_id).join(", ")}
       </output>
@@ -95,6 +99,153 @@ describe("Assets reactive authorization", () => {
     client = new QueryClient({ defaultOptions: queryClient.getDefaultOptions() });
   });
   afterEach(() => { client.clear(); vi.useRealTimers(); });
+
+  it("shows unknown after a failed scan and restores online after a successful scan", async () => {
+    const get = mocks.get.getMockImplementation()!;
+    mocks.get.mockImplementation((path: string) => {
+      if (path.endsWith("last-known")) return Promise.resolve({ data: withService });
+      if (path.endsWith("scan-ports")) return Promise.resolve({ data: [80, 4840] });
+      return get(path);
+    });
+    const online = { ...withService, endpoints: [{ ...withService.endpoints[0], status: "online" }] };
+    mocks.overview.mockResolvedValue(online);
+    mocks.discover.mockResolvedValue({
+      payload: { scanDefinition: { ...definition, ports: [80, 4840] }, scanResults: [
+        { ip: "10.0.0.1", status: "online", ports: { "4840": { status: "online" } } },
+      ] },
+    });
+    render(tree());
+    await flush();
+    expect(screen.getByLabelText("Status for 10.0.0.1")).toHaveTextContent("online: online");
+
+    mocks.discover.mockRejectedValue(new Error("Device unreachable"));
+    await flush(3000);
+    expect(screen.getByLabelText("Status for 10.0.0.1")).toHaveTextContent("unknown: unknown");
+    expect(screen.getByText("Network scan unavailable")).toBeInTheDocument();
+
+    mocks.discover.mockResolvedValue({
+      payload: { scanDefinition: { ...definition, ports: [80, 4840] }, scanResults: [
+        { ip: "10.0.0.1", status: "online", ports: { "4840": { status: "online" } } },
+      ] },
+    });
+    await flush(3000);
+    expect(screen.getByLabelText("Status for 10.0.0.1")).toHaveTextContent("online: online");
+    expect(screen.queryByText("Network scan unavailable")).not.toBeInTheDocument();
+  });
+
+  it.each([false, true])("keeps a custom result after subsequent automatic scans (baseline fails: %s)", async (baselineFails) => {
+    const service: MappedPort = { service_id: "s2", port: 80, source: "configured", status: "online" };
+    const configured = { ...twoEndpoints, endpoints: [
+      twoEndpoints.endpoints[0], { ...twoEndpoints.endpoints[1], ports: [service] },
+    ] };
+    const get = mocks.get.getMockImplementation()!;
+    mocks.get.mockImplementation((path: string) => {
+      if (path.endsWith("last-known")) return Promise.resolve({ data: configured });
+      if (path.endsWith("scan-range")) return Promise.resolve({ data: { networkDefinition: "10.0.1.0", subnetMask: 24, suggestedIps: [] } });
+      return get(path);
+    });
+    mocks.overview.mockResolvedValue(configured);
+    mocks.discover.mockImplementation(async ({ body }: { body: typeof definition }) => {
+      if (body.networkDefinition === "10.0.0.2") {
+        return { payload: { scanDefinition: body, scanResults: [
+          { ip: "10.0.0.2", status: "online", ports: { "80": { status: "online" } } },
+        ] } };
+      }
+      if (baselineFails) throw new Error("Automatic scan failed");
+      return { payload: { scanDefinition: body, scanResults: [] } };
+    });
+    render(tree());
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Custom scan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Run custom scan" }));
+    await flush();
+    expect(screen.getByLabelText("Status for 10.0.0.2")).toHaveTextContent("online: online");
+    expect(screen.getByLabelText("Status for 10.0.0.2")).toHaveAttribute("data-last-observed", "true");
+    await flush(3000);
+    expect(screen.getByLabelText("Status for 10.0.0.2")).toHaveTextContent("online: online");
+    expect(screen.getByLabelText("Status for 10.0.0.2")).toHaveAttribute("data-last-observed", "true");
+  });
+
+  it("supersedes a custom result with a newer covering baseline, even if a later baseline fails", async () => {
+    const service: MappedPort = { service_id: "s2", port: 80, source: "configured", status: "online" };
+    const configured = { ...twoEndpoints, endpoints: [
+      twoEndpoints.endpoints[0], { ...twoEndpoints.endpoints[1], ports: [service] },
+    ] };
+    const get = mocks.get.getMockImplementation()!;
+    mocks.get.mockImplementation((path: string) => path.endsWith("last-known")
+      ? Promise.resolve({ data: configured }) : get(path));
+    mocks.overview.mockResolvedValue(configured);
+    let failBaseline = false;
+    mocks.discover.mockImplementation(async ({ body }: { body: typeof definition }) => {
+      if (body.networkDefinition === "10.0.0.2") {
+        return { payload: { scanDefinition: body, scanResults: [
+          { ip: "10.0.0.2", status: "online", ports: { "80": { status: "online" } } },
+        ] } };
+      }
+      if (failBaseline) throw new Error("Automatic scan failed");
+      return { payload: { scanDefinition: body, scanResults: [] } };
+    });
+    render(tree());
+    await flush(10);
+    fireEvent.click(screen.getByRole("button", { name: "Custom scan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Run custom scan" }));
+    await flush(10);
+    expect(screen.getByLabelText("Status for 10.0.0.2")).toHaveTextContent("online: online");
+    await flush(3000);
+    expect(screen.getByLabelText("Status for 10.0.0.2")).toHaveTextContent("offline: offline");
+    expect(screen.getByLabelText("Status for 10.0.0.2")).toHaveAttribute("data-last-observed", "false");
+    failBaseline = true;
+    await flush(3000);
+    expect(screen.getByLabelText("Status for 10.0.0.2")).toHaveTextContent("unknown: unknown");
+    expect(screen.getByLabelText("Status for 10.0.0.2")).toHaveAttribute("data-last-observed", "false");
+  });
+
+  it.each(["baseline", "custom"])("does not let a delayed $source overview override a newer scan", async (delayedSource) => {
+    const service: MappedPort = { service_id: "s2", port: 80, source: "configured", status: "online" };
+    const configured = { ...twoEndpoints, endpoints: [
+      twoEndpoints.endpoints[0], { ...twoEndpoints.endpoints[1], ports: [service] },
+    ] };
+    const get = mocks.get.getMockImplementation()!;
+    mocks.get.mockImplementation((path: string) => path.endsWith("last-known")
+      ? Promise.resolve({ data: configured }) : get(path));
+    let releaseOverview: (() => void) | undefined;
+    let baselineOnline = true;
+    let customObservedAt = 0;
+    mocks.discover.mockImplementation(async ({ body }: { body: typeof definition }) => {
+      const custom = body.networkDefinition === "10.0.0.2";
+      if (custom) customObservedAt = Date.now();
+      const online = custom ? delayedSource === "custom" : baselineOnline;
+      return { payload: { scanDefinition: body, scanResults: online ? [
+        { ip: "10.0.0.2", status: "online", ports: { "80": { status: "online" } } },
+      ] : [] } };
+    });
+    mocks.overview.mockImplementation(({ body }: { body: { scanDefinition: typeof definition } }) => {
+      const source = body.scanDefinition.networkDefinition === "10.0.0.2" ? "custom" : "baseline";
+      if (source === delayedSource && !releaseOverview) {
+        return new Promise((resolve) => { releaseOverview = () => resolve(configured); });
+      }
+      return Promise.resolve(configured);
+    });
+
+    render(tree());
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Custom scan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Run custom scan" }));
+    await flush();
+    expect(releaseOverview).toBeDefined();
+    if (delayedSource === "custom") {
+      baselineOnline = false;
+      await flush(3000);
+    }
+    expect(screen.getByLabelText("Status for 10.0.0.2")).toHaveTextContent("offline: offline");
+    await act(async () => { releaseOverview?.(); });
+    await flush();
+
+    const status = screen.getByLabelText("Status for 10.0.0.2");
+    expect(status).toHaveTextContent("offline: offline");
+    expect(status).toHaveAttribute("data-last-observed", String(delayedSource === "baseline"));
+    if (delayedSource === "baseline") expect(status).toHaveAttribute("data-last-observed-at", String(customObservedAt));
+  });
 
   it.each([
     { source: "baseline", view: "list" },

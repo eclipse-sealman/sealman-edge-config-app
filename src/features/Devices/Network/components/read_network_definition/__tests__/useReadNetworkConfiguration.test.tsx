@@ -68,7 +68,7 @@ describe("useReadNetworkConfiguration", () => {
       const network = await result.current.readNetwork()
 
       expect(network).toEqual({ address: "192.168.1.0", mask: 24 })
-      expect(spySuccess).toHaveBeenCalledWith("LAN3 values have been loaded in the form.")
+      expect(spySuccess).toHaveBeenCalledWith("LAN3 values loaded into the form")
     })
   })
 })

@@ -25,6 +25,8 @@ Visit http://localhost:3000
 
 **To activate SSL on the dev server:** add `VITE_USE_DEV_SERVER_SSL=true` to your `.env.local`.
 
+**Extension UI in local development:** set `EXTENSION_ASSET_PROXY_TARGET=http://127.0.0.1:5000` in `.env.local` (adjust the port to your local API) and restart Vite. This server-only setting proxies `/ext-ui/` requests, including the asset session, to a loopback API without changing the browser origin or cookie attributes. The API must allow the exact app origin, such as `http://localhost:3000`, in `CORS_ALLOWED_ORIGINS`; `Sec-Fetch-Site` must be `same-origin`. The asset cookie remains `Secure`, `HttpOnly`, and `SameSite=Lax`: use HTTPS or a browser that treats HTTP localhost as a secure context. The proxy is off by default and accepts only loopback HTTP(S) origins without a path or credentials.
+
 ## Environment Setup
 
 Copy `env.local.example` to `.env.local` and fill in the values.
@@ -79,6 +81,8 @@ The Assets list follows the Device > Endpoint > Service hierarchy using the upst
 List values display as compact labeled items; editing uses item cards with Add item and remove controls. Cancel restores the saved display without submitting changes. Network responses determine port assignments and connection state; default IPs/ports become configured identities only once persisted, while unassigned type matches remain suggestions. Separate configured services remain distinct even when they share the same port. The latest successful configuration snapshot controls endpoint/service membership and metadata, so cached scans cannot restore deleted assets or overwrite edited hosts. Cached connection states apply only to the same host and service ID/port; unclaimed discoveries remain visible. Failed or pending configuration refreshes retain the last successful snapshot.
 
 The list and canvas retain existing endpoint order and append newly seen endpoints, so scan response ordering alone does not move unchanged entries or auto-layout tiles. Mutation refreshes cancel earlier configured reads and baseline/custom scans before rereading; delayed pre-mutation responses cannot undo a successful add, delete or edit.
+
+Configured FTP services can open a WebFTP extension with Browse in either view. Set the service type's browser kind to **WebFTP (extension)** in Asset Configuration; existing FTP types without a browser kind must be updated. The endpoint must have an IP and the service a port, and Browse is disabled when scanning reports the service offline. If no compatible extension is enabled, the dialog explains that it is unavailable.
 
 ### Endpoint list fields
 

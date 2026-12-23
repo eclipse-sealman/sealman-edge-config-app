@@ -10,4 +10,10 @@ describe("module outlets", () => {
     expect(isSupportedOutlet("module", "section")).toBe(false);
     expect(isSupportedOutlet("module", "replace:tabs")).toBe(false);
   });
+
+  it("supports browsing on services, not endpoints", () => {
+    expect(isSupportedOutlet("service", "browse")).toBe(true);
+    expect(isSupportedOutlet("endpoint", "browse")).toBe(false);
+    expect(isSupportedOutlet("device", "remote-access:webftp")).toBe(false);
+  });
 });

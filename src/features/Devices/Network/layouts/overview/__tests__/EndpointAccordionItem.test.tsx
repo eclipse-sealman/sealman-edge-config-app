@@ -4,7 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { Accordion } from "@/components/ui/accordion";
 import type { MappedEndpoint } from "@/generated/edge-administration/hooks/network/usePostNetworkOverview";
 import EndpointAccordionItem from "../EndpointAccordionItem";
-import { endpointListKey, mergeConfiguredEndpoints } from "../overviewMerge";
+import EndpointTile from "../EndpointTile";
+import { applyScanObservations, endpointListKey, mergeConfiguredEndpoints } from "../overviewMerge";
 import { ShowConnectionStateContext } from "../connectionStateContext";
 import type { components } from "@/generated/edge-administration/types";
 
@@ -47,6 +48,14 @@ vi.mock("../AssignServiceDialog", () => ({ default: () => null }));
 vi.mock("../BrowseDialog", () => ({
   default: ({ ip, port }: { ip: string; port: number }) => <p>Browsing {ip}:{port}</p>,
 }));
+vi.mock("../ServiceBrowseDialog", () => ({
+  default: ({ target }: { target: { serviceId: string; serviceTypeId: string; ip: string; port: number } }) =>
+    <p>FTP {target.serviceId} {target.serviceTypeId} {target.ip}:{target.port}</p>,
+}));
+vi.mock("@xyflow/react", () => ({
+  Handle: () => null,
+  Position: { Top: "top" },
+}));
 
 const STRING = { type: "string", ui: "input", required: false, changeable: true, show_in_list: true, default: null } as const;
 
@@ -79,6 +88,48 @@ describe("EndpointAccordionItem", () => {
       },
     });
     expect(screen.getByText("Press 1")).toBeInTheDocument();
+  });
+
+  it("shows the selected service status and timestamp rather than the endpoint's", () => {
+    renderItem({
+      endpoint_id: "e-status", ip: "10.0.0.1", status: "online", source: "configured",
+      lastStatusChange: "2026-01-01",
+      ports: [{ service_id: "s1", port: 21, status: "offline", source: "configured", lastStatusChange: "2026-02-01" }],
+    });
+
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Offline");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("2026-02-01");
+    expect(screen.getByRole("tabpanel")).not.toHaveTextContent("2026-01-01");
+  });
+
+  it("labels both endpoint and service status from a one-time scan", () => {
+    const [endpoint] = applyScanObservations([{
+      endpoint_id: "e-status", ip: "10.0.0.1", status: "online", source: "configured",
+      ports: [{ service_id: "s1", port: 21, status: "online", source: "configured" }],
+    }], [{
+      networkDefinition: "10.0.0.1", subnetMask: 32, ports: [21], lastObservedAt: 1234,
+      results: [{ ip: "10.0.0.1", status: "online", ports: { "21": { status: "online" } } }],
+    }]);
+    renderItem(endpoint);
+    expect(screen.getAllByText("Last scan: Online")).toHaveLength(2);
+    expect(screen.getByRole("tab")).toHaveTextContent("Last scan");
+  });
+
+  it("labels one-time scan statuses in the canvas tile", () => {
+    const [endpoint] = applyScanObservations([{
+      endpoint_id: "e-status", ip: "10.0.0.1", status: "online", source: "configured",
+      ports: [{ service_id: "s1", port: 21, status: "online", source: "configured" }],
+    }], [{
+      networkDefinition: "10.0.0.1", subnetMask: 32, ports: [21], lastObservedAt: 1234,
+      results: [{ ip: "10.0.0.1", status: "online", ports: { "21": { status: "online" } } }],
+    }]);
+    render(<EndpointTile
+      id="e-status" type="endpoint" selected={false} dragging={false} zIndex={0}
+      selectable draggable deletable isConnectable={false} positionAbsoluteX={0} positionAbsoluteY={0}
+      data={{ endpoint, deviceId: "dev-1", onCreated: () => {}, onOpenDetails: () => {}, onOpenServiceDetails: () => {} }}
+    />);
+    expect(screen.getByText("Last scan")).toBeInTheDocument();
+    expect(screen.getByText("Last scan: Online")).toBeInTheDocument();
   });
 
   it("shows endpoint metadata when its details disclosure is opened", async () => {
@@ -302,7 +353,7 @@ describe("EndpointAccordionItem", () => {
     expect(updateEndpoint).toHaveBeenCalledWith({ endpointId: "e-edit", body: { endpoint_data: { title: "Press 2" } } });
   });
 
-  it("shows a file field with its upload actions only while editing, and a save never sends its key", async () => {
+  it("enables file upload actions only while editing, and a save never sends its key", async () => {
     const user = userEvent.setup();
     const crt = { type: "file", label: "Server certificate", required: false, changeable: true, show_in_list: true, secret: false } as const;
     typesRef.current = [
@@ -315,9 +366,9 @@ describe("EndpointAccordionItem", () => {
     });
     await user.click(screen.getByRole("button", { name: "Endpoint details" }));
     expect((await screen.findAllByText(/plc-line3\.crt/)).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: "Replace" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Replace" })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Edit endpoint details" }));
-    expect(screen.getByRole("button", { name: "Replace" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Replace" })).toBeEnabled();
     const input = screen.getByDisplayValue("Press 1");
     await user.clear(input);
     await user.type(input, "Press 2");
@@ -402,7 +453,22 @@ describe("EndpointAccordionItem", () => {
       endpoint_id: "e5", type_id: "sensor", type_label: "Sensor", ip: "10.0.0.5", status: "online", source: "configured", endpoint_data: {},
       ports: [{ port: 4840, status: "online", source: "configured", service_id: "s5", type_label: "OPC UA", browser_kind: "opcua" }],
     });
+
     expect(screen.getByRole("button", { name: "Browse" })).toBeInTheDocument();
+  });
+
+  it("browses the selected FTP service when services share a port", async () => {
+    renderItem({
+      endpoint_id: "e-ftp", type_id: "sensor", type_label: "Sensor", ip: "10.0.0.5",
+      status: "online", source: "configured",
+      ports: [
+        { port: 21, status: "online", source: "configured", service_id: "first", type_id: "type-a", type_label: "First", browser_kind: "ftp" },
+        { port: 21, status: "online", source: "configured", service_id: "second", type_id: "type-b", type_label: "Second", browser_kind: "ftp" },
+      ],
+    });
+    await userEvent.click(screen.getByRole("tab", { name: /Second/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Browse" }));
+    expect(screen.getByText("FTP second type-b 10.0.0.5:21")).toBeInTheDocument();
   });
 
   it("confirms before removing a service", async () => {

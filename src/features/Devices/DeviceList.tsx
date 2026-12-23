@@ -45,7 +45,8 @@ import { DeviceDataDisplay, DeviceListProps } from "./Devices.types";
 import { DeviceCards } from "./DeviceCards";
 import DeviceManageDialog, { DeleteDeviceButton, DeleteDeviceDialog } from "./DeviceManageDialog";
 import { useDeviceManagementPermissions } from "@/features/authorization/permissions/use-device-management-permissions";
-import { ErrorState, LoadingState } from "@/components/ui/page-state";
+import { ErrorState, InlineAlert, LoadingState } from "@/components/ui/page-state";
+import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/lib/errors";
 
 function formatDataForTable(data: DeviceData[] | undefined): DeviceDataDisplay[] {
@@ -135,7 +136,9 @@ export default function DeviceList() {
     const rows = formatDataForTable(data as DeviceData[]);
     return search.active ? rows.filter((row) => search.matchesByDevice.has(row.deviceId)) : rows;
   }, [data, search.active, search.matchesByDevice]);
-  const permissions = useDeviceManagementPermissions(!isLoading && !isError && data !== undefined);
+  const managementPermissions = useDeviceManagementPermissions(!isLoading && !isError && data !== undefined);
+  const permissions = managementPermissions.permissions;
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const deletableDevices = useMemo(() => new Set(permissions?.deletable_device_ids ?? []), [permissions]);
 
   // Metadata columns are just the customizable display in the table - which fields show up
@@ -255,15 +258,34 @@ export default function DeviceList() {
 
           )}
           <div className="ml-auto flex items-center gap-3">
-            <DeviceManageDialog
-              canCreate={permissions?.can_create ?? false}
-            />
+            {(permissions || createDialogOpen) && (
+              <DeviceManageDialog
+                canCreate={permissions?.can_create}
+                permissionError={managementPermissions.isError ? getErrorMessage(managementPermissions.error) : undefined}
+                permissionRetrying={managementPermissions.isFetching}
+                onRetryPermissions={() => { void managementPermissions.refetch(); }}
+                onOpenChange={setCreateDialogOpen}
+              />
+            )}
           </div>
 
         </div>
       </DevicesToolbar>
+      {managementPermissions.isError ? (
+        <InlineAlert
+          action={
+            <Button variant="outline" size="sm" disabled={managementPermissions.isFetching} onClick={() => { void managementPermissions.refetch(); }}>
+              {managementPermissions.isFetching ? "Checking..." : "Try again"}
+            </Button>
+          }
+        >
+          Could not load device management permissions: {getErrorMessage(managementPermissions.error)}
+        </InlineAlert>
+      ) : !permissions ? (
+        <p role="status" className="text-sm text-muted-foreground">Loading device management permissions...</p>
+      ) : null}
       <div className="hidden @2xl:block overflow-hidden rounded-xl border bg-white shadow-xs">
-        <DeviceTable table={table} search={search} deletableDevices={deletableDevices} />
+        <DeviceTable table={table} search={search} deletableDevices={permissions ? deletableDevices : undefined} />
       </div>
       <div className="block @2xl:hidden">
         <DeviceCards
@@ -278,7 +300,7 @@ export default function DeviceList() {
   );
 }
 
-function DeviceTable({ table, search, deletableDevices }: DeviceListProps & { search: DeviceSearchState; deletableDevices: Set<string>; }) {
+function DeviceTable({ table, search, deletableDevices }: DeviceListProps & { search: DeviceSearchState; deletableDevices?: Set<string>; }) {
   const { fields: metadataFields } = useDeviceMetadataFields();
   const fieldLabels = useMemo(() => new Map(metadataFields.map(([key, field]) => [key, field.label])), [metadataFields]);
   const navigate = useNavigate();
@@ -382,11 +404,13 @@ function DeviceTable({ table, search, deletableDevices }: DeviceListProps & { se
                   ))}
                   <TableCell className="py-3 text-right">
                     <div className="flex items-center justify-end gap-1">
-                       <DeleteDeviceButton
-                    deviceId={row.original.deviceId}
-                    canDelete={deletableDevices.has(row.original.deviceId)}
-                    onDelete={() => setDeleteTargetId(row.original.deviceId)}
-                  />
+                      {deletableDevices && (
+                        <DeleteDeviceButton
+                          deviceId={id}
+                          canDelete={deletableDevices.has(id)}
+                          onDelete={() => setDeleteTargetId(id)}
+                        />
+                      )}
                       {expandable ? (
                         <>
                           <span className="whitespace-nowrap text-xs text-muted-foreground">
