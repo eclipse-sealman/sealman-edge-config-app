@@ -66,7 +66,7 @@ describe("EndpointAccordionItem highlight", () => {
     const { container } = renderItem(true, done);
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
     expect(container.querySelector("[data-highlighted]")?.className).toContain("animate-search-highlight");
-    act(() => { vi.advanceTimersByTime(3999); });
+    act(() => { vi.advanceTimersByTime(7999); });
     expect(done).not.toHaveBeenCalled();
     act(() => { vi.advanceTimersByTime(2); });
     expect(done).toHaveBeenCalledTimes(1);

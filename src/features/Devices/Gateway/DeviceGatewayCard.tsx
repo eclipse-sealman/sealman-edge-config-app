@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { ChevronDown, Cpu, Pencil } from "lucide-react";
 import { WaterLoader } from "@/components/ui/water-loader";
@@ -13,6 +13,7 @@ import useGetDeviceMetadata from "@/generated/edge-administration/hooks/device_m
 import usePatchDeviceMetadata from "@/generated/edge-administration/hooks/device_metadata/usePatchDeviceMetadata";
 import useGetDeviceTypes from "@/generated/edge-administration/hooks/device_types/useGetDeviceTypes";
 import { getErrorMessage } from "@/lib/errors";
+import { validateDeviceGeolocation } from "../geolocation";
 
 const GuardedButton = withPermissionRequiredTooltip(Button);
 
@@ -22,16 +23,27 @@ const isEmpty = (value: unknown) => value === null || value === undefined || val
  * The device is the gateway the endpoints and services on the Assets tab hang off, so its type is
  * displayed and its metadata edited here, right above them.
  */
-export default function DeviceGatewayCard({ deviceId }: { deviceId: string }) {
+export default function DeviceGatewayCard({ deviceId, highlighted = false, onHighlightDone }: { deviceId: string; highlighted?: boolean; onHighlightDone?: () => void }) {
   const metadataQuery = useGetDeviceMetadata(deviceId);
   const typesQuery = useGetDeviceTypes();
   const { query: patchMetadata, isPending: isPatchingMetadata } = usePatchDeviceMetadata();
 
   const [editing, setEditing] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(highlighted);
+  const detailsRef = useRef<HTMLDivElement>(null);
+  const onHighlightDoneRef = useRef(onHighlightDone);
+  useEffect(() => {
+    onHighlightDoneRef.current = onHighlightDone;
+  }, [onHighlightDone]);
+  useEffect(() => {
+    if (!highlighted || !metadataQuery.data) return;
+    detailsRef.current?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    const timer = setTimeout(() => onHighlightDoneRef.current?.(), 8000);
+    return () => clearTimeout(timer);
+  }, [highlighted, metadataQuery.data]);
   // Only what the user changed; the stored values underneath stay untouched until saving.
   const [edits, setEdits] = useState<Record<string, unknown>>({});
-  const [deletedKeys, setDeletedKeys] = useState<Set<string>>(new Set());
+  const [deletedCustomKeys, setDeletedCustomKeys] = useState<Set<string>>(new Set());
 
   const metadata = metadataQuery.data;
   const types = typesQuery.data ?? [];
@@ -44,7 +56,7 @@ export default function DeviceGatewayCard({ deviceId }: { deviceId: string }) {
   const fields = { ...(defaultType?.fields ?? {}), ...(currentType?.fields ?? {}) };
 
   const merged: Record<string, unknown> = { ...stored, ...edits };
-  for (const key of deletedKeys) delete merged[key];
+  for (const key of deletedCustomKeys) delete merged[key];
   const formValues = Object.fromEntries(
     Object.keys(fields).map((key) => [key, merged[key] ?? null]),
   );
@@ -52,14 +64,14 @@ export default function DeviceGatewayCard({ deviceId }: { deviceId: string }) {
 
   const startEditing = () => {
     setEdits({});
-    setDeletedKeys(new Set());
+    setDeletedCustomKeys(new Set());
     setDetailsOpen(true);
     setEditing(true);
   };
 
   const cancelEditing = () => {
     setEdits({});
-    setDeletedKeys(new Set());
+    setDeletedCustomKeys(new Set());
     setEditing(false);
   };
 
@@ -71,7 +83,7 @@ export default function DeviceGatewayCard({ deviceId }: { deviceId: string }) {
       return;
     }
     setEdits((prev) => ({ ...prev, [key]: value }));
-    setDeletedKeys((prev) => {
+    setDeletedCustomKeys((prev) => {
       if (!prev.has(key)) return prev;
       const next = new Set(prev);
       next.delete(key);
@@ -79,35 +91,36 @@ export default function DeviceGatewayCard({ deviceId }: { deviceId: string }) {
     });
   };
 
-  const deleteValue = (key: string) => {
+  const removeCustomField = (key: string) => {
     setEdits((prev) => {
       const next = { ...prev };
       delete next[key];
       return next;
     });
-    setDeletedKeys((prev) => new Set(prev).add(key));
+    if (key in stored) setDeletedCustomKeys((prev) => new Set(prev).add(key));
   };
 
   const handleSave = async () => {
-    const fieldsToValidate = Object.fromEntries(Object.entries(fields).filter(([key]) => !deletedKeys.has(key)));
-    const validationError = validateFields(formValues, fieldsToValidate);
+    const validationError = validateFields(formValues, fields) ?? validateDeviceGeolocation(edits);
     if (validationError) {
       toast.error(validationError);
       return;
     }
 
-    // In a PATCH, null removes a key - so emptied or deleted fields that were stored are sent as null.
     const payload: Record<string, unknown> = {};
     for (const [key, value] of Object.entries({ ...withoutFileFields(formValues, fields), ...customValues })) {
-      if (!isEmpty(value)) payload[key] = value;
+      if (!(key in fields) && value === "") payload[key] = "";
+      else if (!isEmpty(value)) payload[key] = value;
       else if (key in stored) payload[key] = null;
     }
-    for (const key of deletedKeys) {
-      if (key in stored) payload[key] = null;
-    }
-
+    for (const key of deletedCustomKeys) payload[key] = null;
     try {
       if (Object.keys(payload).length > 0) await patchMetadata({ deviceId, body: payload });
+      const refreshed = await metadataQuery.refetch();
+      if (!refreshed.isError) {
+        setEdits({});
+        setDeletedCustomKeys(new Set());
+      }
       toast.success("Gateway updated");
       setEditing(false);
     } catch (error) {
@@ -136,7 +149,7 @@ export default function DeviceGatewayCard({ deviceId }: { deviceId: string }) {
             <Cpu className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#0b3f8f]">Device · Edge device</p>
+            <p className="text-xs font-medium text-muted-foreground">Device · Edge device</p>
             <h2 className="truncate text-base font-semibold leading-5">{deviceId}</h2>
           </div>
         </div>
@@ -145,7 +158,7 @@ export default function DeviceGatewayCard({ deviceId }: { deviceId: string }) {
       <div className="flex min-h-10 items-center justify-between gap-3 border-t border-slate-100 px-3 py-1.5">
         <button
           type="button"
-          className="flex items-center gap-2 py-1 text-left text-[10px] font-semibold uppercase tracking-wider text-blue-700"
+          className="flex items-center gap-2 py-1 text-left text-sm font-medium text-foreground"
           aria-expanded={detailsOpen || editing}
           aria-controls="gateway-details"
           disabled={editing}
@@ -188,7 +201,7 @@ export default function DeviceGatewayCard({ deviceId }: { deviceId: string }) {
         {metadataQuery.isError && <p className="text-sm text-destructive">Failed to load the gateway data.</p>}
 
         {metadata && (detailsOpen || editing) && (
-          <div id="gateway-details" className="border-t border-slate-100 py-3">
+          <div id="gateway-details" ref={detailsRef} data-highlighted={highlighted || undefined} className={`border-t border-slate-100 px-3 py-3 ${highlighted ? "rounded-md animate-search-highlight" : ""}`}>
             <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
               {detailRows.map((row) => (
                 <InlineMetadataField
@@ -200,11 +213,11 @@ export default function DeviceGatewayCard({ deviceId }: { deviceId: string }) {
                   fieldKey={row.key}
                   fileOwner={{ kind: "device", id: deviceId }}
                   onChange={(value) => setValue(row.key, value)}
-                  onDelete={row.fixed || row.definition?.required ? undefined : () => deleteValue(row.key)}
+                  onDelete={!row.fixed && !(row.key in fields) ? () => removeCustomField(row.key) : undefined}
                 />
               ))}
             </dl>
-            {editing && <InlineCustomFieldAdder existingKeys={Object.keys(merged)} onAdd={setValue} />}
+            {editing && <div className="mt-4"><InlineCustomFieldAdder existingKeys={Object.keys(merged)} onAdd={setValue} /></div>}
           </div>
         )}
       </div>

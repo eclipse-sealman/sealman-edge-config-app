@@ -61,6 +61,16 @@ describe("ExtensionOutlet", () => {
     expect(await screen.findAllByText("panel body")).toHaveLength(2);
   });
 
+  it("section shows its header only when an extension contributes", () => {
+    const header = <h2>Extensions</h2>;
+    const { unmount } = setup({ header });
+    expect(screen.getByRole("heading", { name: "Extensions" })).toBeTruthy();
+    unmount();
+    contributionsMock.mockReturnValue({ contributions: [], isLoading: false });
+    setup({ header });
+    expect(screen.queryByRole("heading", { name: "Extensions" })).toBeNull();
+  });
+
   it("field-row passes row props to the panel without a card", async () => {
     contributionsMock.mockReturnValue({
       contributions: [{ ...c, placement: "field-row" }],

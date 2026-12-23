@@ -25,8 +25,8 @@ export default function DiscoveredEndpointsCard({
     <div className="space-y-3 px-3">
       <div className="border-t border-slate-100 pt-3.5">
         <div className="min-w-0">
-          <span className="block text-[10px] font-semibold uppercase tracking-wider text-blue-700">Endpoints</span>
-          <p className="mt-[3px] text-xs text-muted-foreground">
+          <h3 className="text-base font-semibold">Endpoints</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
             Physical machines and systems discovered on the network. Expand each endpoint to view its services.
           </p>
         </div>

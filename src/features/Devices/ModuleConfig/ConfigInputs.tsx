@@ -43,6 +43,9 @@ function withRow(rows: RowChoices, slotKey: string, field: string, rowId: string
 }
 
 /** Whether a type is allowed by a slot's list of type ids (empty or missing means any). */
+/** The label of a slot's dropdown: the template's default slot (`${endpoint.ip}`) has no name of its own to show. */
+const slotLabel = (what: string, slot: string) => (slot === "endpoint" ? what : `${what}: ${slot}`);
+
 const typeFits = (allowed: string[] | undefined, typeId: string) => !allowed?.length || allowed.includes(typeId);
 
 /** The labels of the allowed types, in the slot's order; a type that no longer exists is shown by its id. */
@@ -135,14 +138,14 @@ export function EndpointSlots({ deviceId, slots, endpoints, loading, error, valu
         if (options.length === 0 && s.endpoint_types?.length) {
           return (
             <div key={s.key} className="space-y-1">
-              <Label>Endpoint: {s.slot}</Label>
+              <Label>{slotLabel("Endpoint", s.slot)}</Label>
               <p className="text-xs text-red-700">This device has no endpoint of type {typeLabels(s.endpoint_types, endpointTypes)}</p>
             </div>
           );
         }
         return (
         <div key={s.key} className="space-y-1">
-          <Label htmlFor={`cfg-endpoint-${s.key}`}>Endpoint: {s.slot}</Label>
+          <Label htmlFor={`cfg-endpoint-${s.key}`}>{slotLabel("Endpoint", s.slot)}</Label>
           <SearchableSelect
             id={`cfg-endpoint-${s.key}`}
             disabled={disabled}
@@ -203,7 +206,7 @@ function ServiceSelect({ deviceId, slot, serviceTypes, endpointId, value, onChan
   }, [stale]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="space-y-1 pt-1">
-      <Label htmlFor={`cfg-service-${slot.key}`}>Service: {slot.slot}</Label>
+      <Label htmlFor={`cfg-service-${slot.key}`}>{slotLabel("Service", slot.slot)}</Label>
       {noneFit ? (
         <p className="text-xs text-red-700">This endpoint has no service of type {typeLabels(slot.service_types!, serviceTypes)}</p>
       ) : (
@@ -255,7 +258,7 @@ function RowSelect({ slot, field, subs, endpoint, value, onChange, disabled }: {
   const asks = !endpoint || options.length > 1;
   return (
     <div className="space-y-1 pt-1">
-      <Label htmlFor={asks ? id : undefined}>{field}: {slot.slot}</Label>
+      <Label htmlFor={asks ? id : undefined}>{slotLabel(field, slot.slot)}</Label>
       {asks ? (
         <SearchableSelect
           id={id}

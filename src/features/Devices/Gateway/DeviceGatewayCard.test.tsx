@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import DeviceGatewayCard from "./DeviceGatewayCard";
 
@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => {
   };
   return {
     patchMetadata: vi.fn(),
+    refetchMetadata: vi.fn(),
     patchDeviceType: vi.fn(),
     notify: vi.fn(),
     metadata: {
@@ -26,8 +27,22 @@ const mocks = vi.hoisted(() => {
   };
 });
 
+it("opens and highlights device details for a search result", () => {
+  vi.useFakeTimers();
+  const done = vi.fn();
+  const { container, unmount } = render(<DeviceGatewayCard deviceId="device-a" highlighted onHighlightDone={done} />);
+  expect(container.querySelector("#gateway-details")).toHaveAttribute("data-highlighted", "true");
+  expect(container.querySelector("#gateway-details")).toHaveClass("px-3");
+  expect(container.querySelector("#gateway-details")).toHaveClass("rounded-md");
+  expect(screen.getByText("Saved serial")).toBeInTheDocument();
+  act(() => { vi.advanceTimersByTime(8000); });
+  expect(done).toHaveBeenCalledOnce();
+  unmount();
+  vi.useRealTimers();
+});
+
 vi.mock("@/generated/edge-administration/hooks/device_metadata/useGetDeviceMetadata", () => ({
-  default: () => ({ data: mocks.metadata }),
+  default: () => ({ data: mocks.metadata, refetch: mocks.refetchMetadata }),
 }));
 vi.mock("@/generated/edge-administration/hooks/device_types/useGetDeviceTypes", () => ({
   default: () => ({ data: mocks.types }),
@@ -44,11 +59,13 @@ vi.mock("@/features/authorization/permissions/use-permissions", () => ({
 vi.mock("react-toastify", () => ({ toast: { success: mocks.notify, error: mocks.notify } }));
 
 describe("gateway metadata editing", () => {
+  let view: ReturnType<typeof render>;
   beforeEach(() => {
     mocks.patchMetadata.mockReset().mockResolvedValue(undefined);
+    mocks.refetchMetadata.mockReset().mockResolvedValue({ isError: false });
     mocks.patchDeviceType.mockReset();
     mocks.notify.mockReset();
-    render(<DeviceGatewayCard deviceId="device-a" />);
+    view = render(<DeviceGatewayCard deviceId="device-a" />);
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
   });
 
@@ -72,8 +89,75 @@ describe("gateway metadata editing", () => {
     await screen.findByRole("button", { name: "Edit" });
   });
 
-  it("preserves deletion of optional metadata fields", async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Remove Serial" }));
+  it("saves new empty custom fields as empty strings", async () => {
+    mocks.patchMetadata.mockImplementation(async ({ body }: { body: Record<string, unknown> }) => {
+      Object.assign(mocks.metadata.deviceMetadata, { optional_note: { value: body.optional_note } });
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add custom field" }));
+    fireEvent.change(screen.getByLabelText("Field name"), { target: { value: "optional_note" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add Field" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(mocks.patchMetadata).toHaveBeenCalledWith({
+      deviceId: "device-a",
+      body: expect.objectContaining({ optional_note: "" }),
+    }));
+    view.unmount();
+    render(<DeviceGatewayCard deviceId="device-a" />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByLabelText("optional_note")).toHaveValue("");
+    Reflect.deleteProperty(mocks.metadata.deviceMetadata, "optional_note");
+  });
+
+  it("keeps an existing custom field when its value is cleared", async () => {
+    fireEvent.change(screen.getByDisplayValue("Custom note"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(mocks.patchMetadata).toHaveBeenCalledWith({
+      deviceId: "device-a",
+      body: expect.objectContaining({ note: "" }),
+    }));
+  });
+
+  it("removes a saved custom field only when saved", async () => {
+    mocks.patchMetadata.mockImplementation(async () => {
+      Reflect.deleteProperty(mocks.metadata.deviceMetadata, "note");
+    });
+    expect(screen.queryByRole("button", { name: "Remove Name" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove Serial" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Remove note" }));
+    expect(screen.queryByDisplayValue("Custom note")).not.toBeInTheDocument();
+    expect(mocks.patchMetadata).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mocks.patchMetadata).toHaveBeenCalledWith({
+      deviceId: "device-a",
+      body: expect.objectContaining({ note: null }),
+    }));
+    await screen.findByRole("button", { name: "Edit" });
+    expect(screen.queryByText("Custom note")).not.toBeInTheDocument();
+    Object.assign(mocks.metadata.deviceMetadata, { note: { value: "Custom note" } });
+  });
+
+  it("restores a removed custom field when editing is cancelled", () => {
+    fireEvent.click(screen.getByRole("button", { name: "Remove note" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByText("Custom note")).toBeInTheDocument();
+    expect(mocks.patchMetadata).not.toHaveBeenCalled();
+  });
+
+  it("discards a new custom field without sending a deletion", async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Add custom field" }));
+    fireEvent.change(screen.getByLabelText("Field name"), { target: { value: "draft" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add Field" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove draft" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mocks.patchMetadata).toHaveBeenCalled());
+    expect(mocks.patchMetadata.mock.calls[0][0].body).not.toHaveProperty("draft");
+  });
+
+  it("clears optional metadata fields manually", async () => {
+    expect(screen.queryByRole("button", { name: "Remove Serial" })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByDisplayValue("Saved serial"), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(mocks.patchMetadata).toHaveBeenCalledWith({

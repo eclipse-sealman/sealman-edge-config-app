@@ -64,8 +64,8 @@ export default function FileFieldInput({ definition, fieldKey, value, owner, upl
   const canEdit = !disabled;
 
   return (
-    <div className="flex items-center gap-2">
-      <span className="flex-1 truncate text-sm">
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="min-w-0 flex-1 truncate text-sm">
         {shown && status ? (
           <>
             {shown.name} · <span className={LEVEL_CLASS[status.level]}>{status.text}</span>

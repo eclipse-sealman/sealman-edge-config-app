@@ -23,4 +23,11 @@ describe("AppHeader", () => {
       expect(screen.getByRole("link", { name })).toHaveAttribute("rel", "noopener noreferrer");
     }
   });
+
+  it("falls back to Vite env when runtime injection is still a placeholder", () => {
+    vi.stubGlobal("import_meta_env", "import_meta_env_placeholder");
+    render(<MemoryRouter><AppHeader /></MemoryRouter>);
+    expect(screen.getByRole("link", { name: "Docs" })).toHaveAttribute("href", import.meta.env.VITE_DOCS_URL);
+    expect(screen.getByRole("link", { name: "Help" })).toHaveAttribute("href", import.meta.env.VITE_HELP_URL);
+  });
 });

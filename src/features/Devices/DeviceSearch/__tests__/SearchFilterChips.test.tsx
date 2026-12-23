@@ -206,7 +206,7 @@ describe("Add Filter", () => {
     await user.click(screen.getByRole("menuitem", { name: "Endpoints" }));
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
       "Any field",
-      "Serial Numberserial",
+      "Serial Number",
       "ip",
     ]);
     await user.click(screen.getByRole("menuitem", { name: /Serial Number/ }));

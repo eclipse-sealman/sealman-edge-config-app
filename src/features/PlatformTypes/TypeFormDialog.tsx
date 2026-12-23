@@ -69,6 +69,7 @@ interface TypeFormDialogProps {
   supportsListVisibility?: boolean;
   /** Enables list-of-objects fields, supported only by endpoint types. */
   supportsListFields?: boolean;
+  inheritedFieldKeys?: string[];
 }
 
 function definitionError(key: string, definition: FieldDefinition): string | null {
@@ -119,6 +120,7 @@ function TypeFormDialogContent({
   roleOptions,
   supportsListVisibility,
   supportsListFields,
+  inheritedFieldKeys = [],
 }: TypeFormDialogProps) {
   const isEdit = Boolean(initial);
 
@@ -216,6 +218,12 @@ function TypeFormDialogContent({
     const originalKeys = Object.keys(initial?.fields ?? {});
     const fields = buildFieldsPayload(rows, originalKeys, initial?.fields ?? {});
 
+    const removedInheritedKey = inheritedFieldKeys.find((key) => !rows.some((row) => row.key.trim() === key));
+    if (removedInheritedKey) {
+      setError(`Field "${removedInheritedKey}" comes from the default device type. Remove it there to remove it from all device types.`);
+      return;
+    }
+
     try {
       await onSubmit({
         label: trimmedLabel,
@@ -254,6 +262,7 @@ function TypeFormDialogContent({
 
           <Field label="Label *" info="The human-readable name displayed when users select or view this type. Enter a concise name.">
             <Input
+              autoFocus
               type="text"
               placeholder="Human readable name"
               value={label}

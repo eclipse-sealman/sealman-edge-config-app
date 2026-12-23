@@ -24,8 +24,8 @@ export default function DevicesToolbar({
   missingGeolocationCount,
 }: DevicesToolbarProps) {
   return (
-    <section className="space-y-3 rounded-xl border bg-background px-4 py-3 shadow-xs" aria-label={`${title} controls`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="space-y-3 rounded-lg border bg-background px-4 py-3 shadow-xs" aria-label={`${title} controls`}>
+      <div className="flex min-h-9 flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
           {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}

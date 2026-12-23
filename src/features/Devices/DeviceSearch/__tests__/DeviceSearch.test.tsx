@@ -49,8 +49,8 @@ describe("DeviceMatchList", () => {
   });
 
   it.each([
-    ["Jump to Device ID page of device 1230", "/devices/1230/assets"],
-    ["Jump to Metadata page of device 1230", "/devices/1230/assets"],
+    ["Jump to Device ID page of device 1230", "/devices/1230/assets?highlightDevice=1"],
+    ["Jump to Device data page of device 1230", "/devices/1230/assets?highlightDevice=1"],
     ["Jump to Endpoint page of device 1230", "/devices/1230/assets?highlight=e1"],
     ["Jump to Service page of device 1230", "/devices/1230/assets?highlight=e1"],
   ])("%s navigates to %s", async (label, target) => {

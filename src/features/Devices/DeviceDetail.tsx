@@ -137,7 +137,7 @@ export default function DeviceDetail() {
             />
             <Route
               path="assets"
-              element={<NetworkPage deviceId={deviceId ?? "no device ID in the path"} />}
+              element={<DevicePanel title="Assets" description="Manage device data, endpoints and their services."><NetworkPage deviceId={deviceId ?? "no device ID in the path"} /></DevicePanel>}
             />
             <Route path="remote-access/*" element={<RemoteAccess />} />
             <Route

@@ -3,9 +3,39 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { components } from "@/generated/edge-administration/types";
-import FieldValueInput, { formatMetadataValue, validateFieldValue, validateFields } from "../FieldValueInput";
+import FieldValueInput, { formatMetadataValue, listRowNames, validateFieldValue, validateFields } from "../FieldValueInput";
+
+import { formatDeviceMetadata, validateDeviceGeolocation } from "@/features/Devices/geolocation";
 
 type FieldDefinition = components["schemas"]["FieldDefinition"];
+
+describe("listRowNames", () => {
+  it("names a row after the field label, and falls back to item", () => {
+    expect(listRowNames("Equipment")).toEqual({ title: "Equipment", lower: "equipment" });
+    expect(listRowNames("PLC modules")).toEqual({ title: "PLC modules", lower: "PLC modules" });
+    expect(listRowNames(" ")).toEqual({ title: "Item", lower: "item" });
+  });
+});
+
+
+describe("device geolocation", () => {
+  it("rounds only valid display values while keeping the original intact", () => {
+    const value = "50.77626304209311, 6.095528435681651";
+    expect(formatDeviceMetadata("geoLocation", value)).toBe("50.78, 6.10");
+    expect(value).toBe("50.77626304209311, 6.095528435681651");
+    expect(formatDeviceMetadata("description", value)).toBe(value);
+  });
+
+  it("rejects malformed or out-of-range coordinates and allows empty optional values", () => {
+    for (const value of ["hello", "1, 2, 3", "91, 0", "0, -181", "1,", "1e2, 2"]) {
+      expect(validateDeviceGeolocation({ geoLocation: value })).not.toBeNull();
+    }
+    for (const value of ["", "-90, 180", "50.77626304209311, 6.095528435681651"]) {
+      expect(validateDeviceGeolocation({ geoLocation: value })).toBeNull();
+    }
+
+ });
+});
 
 const equipmentField: FieldDefinition = {
   type: "list",
@@ -43,14 +73,14 @@ describe("FieldValueInput list values", () => {
     }
 
     render(<Harness />);
-    await user.click(screen.getByRole("button", { name: "Add item" }));
+    await user.click(screen.getByRole("button", { name: "Add equipment" }));
     const inputs = screen.getAllByRole("textbox");
     await user.type(inputs[1], "NEW");
 
     expect(screen.getAllByRole("textbox")[0]).toHaveValue("OLD");
     expect(screen.getAllByRole("textbox")[1]).toHaveValue("NEW");
     expect(changed).toHaveBeenLastCalledWith([...initial, { code: "NEW" }]);
-    await user.click(screen.getByRole("button", { name: "Remove item 2" }));
+    await user.click(screen.getByRole("button", { name: "Remove equipment 2" }));
     expect(screen.getAllByRole("textbox")).toHaveLength(1);
     expect(screen.getByRole("textbox")).toHaveValue("OLD");
   });
@@ -87,7 +117,7 @@ describe("FieldValueInput list values", () => {
     expect(validateFields({ equipment: [{}] }, { equipment: definition })).toContain("Code");
     const changed = vi.fn();
     render(<FieldValueInput definition={definition} value={[]} onChange={changed} />);
-    await userEvent.click(screen.getByRole("button", { name: "Add item" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add equipment" }));
     expect(changed).toHaveBeenCalledWith([{ code: "DEFAULT", enabled: false }]);
   });
 
@@ -100,7 +130,7 @@ describe("FieldValueInput list values", () => {
     const changed = vi.fn();
     render(<FieldValueInput definition={definition} value={rows} onChange={changed} />);
     screen.getAllByRole("textbox").forEach((input) => expect(input).toHaveValue(""));
-    await userEvent.click(screen.getByRole("button", { name: "Add item" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add equipment" }));
     expect(changed).toHaveBeenCalledWith([...rows, { code: "DEFAULT" }]);
   });
 
@@ -108,12 +138,12 @@ describe("FieldValueInput list values", () => {
     const changed = vi.fn();
     const { rerender } = render(<FieldValueInput definition={equipmentField} value="legacy" onChange={changed} />);
     expect(screen.getByRole("alert")).toHaveTextContent("Stored value is not a list");
-    expect(screen.queryByRole("button", { name: "Add item" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add equipment" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Replace with empty list" }));
     expect(changed).toHaveBeenCalledWith([]);
     rerender(<FieldValueInput definition={equipmentField} value={[{ code: "A" }]} onChange={changed} disabled />);
     expect(screen.getByRole("textbox")).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Add item" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Remove item 1" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add equipment" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Remove equipment 1" })).toBeDisabled();
   });
 });
