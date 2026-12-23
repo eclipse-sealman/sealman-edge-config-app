@@ -52,7 +52,7 @@ describe("DeviceMatchList", () => {
 
   it.each([
     ["Jump to Device ID page of device 1230", "/devices/1230"],
-    ["Jump to Metadata page of device 1230", "/devices/1230"],
+    ["Jump to Device data page of device 1230", "/devices/1230"],
     ["Jump to Endpoint page of device 1230", "/devices/1230/assets?highlight=e1"],
     ["Jump to Service page of device 1230", "/devices/1230/assets?highlight=e1"],
   ])("%s navigates to %s", async (label, target) => {
@@ -78,13 +78,13 @@ describe("DeviceSearchBar", () => {
     renderBar();
     await userEvent.click(screen.getByRole("button", { name: "Select search filters" }));
     await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Services" }));
-    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Metadata" }));
+    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Device data" }));
     expect(useDeviceStore.getState().searchFilters).toEqual(["metadata", "service"]);
     expect(screen.getByTestId("search-chip-metadata")).toBeTruthy();
     expect(screen.getByTestId("search-chip-service")).toBeTruthy();
 
     fireEvent.keyDown(document.body, { key: "Escape" });
-    await userEvent.click(screen.getByRole("button", { name: "Remove Metadata filter" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove Device data filter" }));
     expect(useDeviceStore.getState().searchFilters).toEqual(["service"]);
     expect(screen.queryByTestId("search-chip-metadata")).toBeNull();
   });

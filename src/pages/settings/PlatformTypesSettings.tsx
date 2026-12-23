@@ -157,8 +157,21 @@ export default function PlatformTypesSettings() {
           {networkScanEnabled && <DefaultScanPortsCard canEdit={canEdit} />}
         </>}
 
-        {/* Extensions contribute their own platform-configuration cards here (e.g. fields they need). */}
-        <ExtensionOutlet target="global" placement="section" context={{ user }} />
+        {/* Extensions contribute their own platform-configuration cards here (e.g. fields they need).
+            `typeKind` is the open tab: a contribution's `when` can limit its card to the tabs it is about. */}
+        <ExtensionOutlet
+          target="global"
+          placement="section"
+          context={{ user, typeKind: activeTab }}
+          header={
+            <div className="border-t pt-5">
+              <h2 className="text-lg font-semibold">Extensions</h2>
+              <p className="text-sm text-muted-foreground">
+                Settings that installed extensions add for these types, for example fields that an extension needs on them.
+              </p>
+            </div>
+          }
+        />
       </div>
     </div>
   );

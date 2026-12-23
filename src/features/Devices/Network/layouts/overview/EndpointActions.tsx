@@ -22,17 +22,19 @@ interface props {
 /** "Scan Network" and "Add Endpoint" - the same actions in the list and the canvas view. */
 export default function EndpointActions({ deviceId, onScan, isScanning, scanDisabled = false, scanAvailable = true, onAddEndpoint, leading }: props) {
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
+    <div className="flex w-full flex-wrap items-center justify-between gap-2">
       {leading}
-      {scanAvailable && (
-        <Button variant="outline" className="h-8 rounded-[5px] px-3 text-xs" onClick={onScan} disabled={isScanning || scanDisabled}>
-          {isScanning ? <WaterLoader /> : <Search />}
-          {isScanning ? "Scanning..." : "Scan Network"}
-        </Button>
-      )}
-      <GuardedButton deviceId={deviceId} permissionKey={PERMISSION_KEYS.DEVICE_ENDPOINT_WRITE} className="h-8 rounded-[5px] px-3 text-xs" onClick={onAddEndpoint}>
-        <Plus /> Add Endpoint
-      </GuardedButton>
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+        {scanAvailable && (
+          <Button variant="outline" className="h-8 rounded-[5px] px-3 text-xs" onClick={onScan} disabled={isScanning || scanDisabled}>
+            {isScanning ? <WaterLoader /> : <Search />}
+            {isScanning ? "Scanning..." : "Scan Network"}
+          </Button>
+        )}
+        <GuardedButton deviceId={deviceId} permissionKey={PERMISSION_KEYS.DEVICE_ENDPOINT_WRITE} className="h-8 rounded-[5px] px-3 text-xs" onClick={onAddEndpoint}>
+          <Plus /> Add Endpoint
+        </GuardedButton>
+      </div>
     </div>
   );
 }

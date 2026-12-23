@@ -6,7 +6,8 @@ export type PanelProps<Context> = {
 };
 
 export type BaseContext = { user: { id: string; name: string } };
-export type GlobalContext = BaseContext;
+// typeKind: only on global/section, the open tab of Settings → Platform Types
+export type GlobalContext = BaseContext & { typeKind?: "device" | "endpoint" | "service" };
 export type DeviceContext = BaseContext & { deviceId: string; deviceTypeId: string; canEdit: boolean };
 export type EndpointContext = DeviceContext & { endpointId: string; endpointTypeId: string };
 export type ServiceBrowseContext = EndpointContext & {

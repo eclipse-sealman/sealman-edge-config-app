@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { isGeolocationKey, validateDeviceGeolocation } from "./geolocation";
 
 function Message({ kind, children }: { kind: "error" | "success" | "warning"; children: React.ReactNode }) {
   return <InlineAlert variant={kind}>{children}</InlineAlert>;
@@ -82,7 +83,7 @@ export default function DeviceManageDialog({
     if (!canCreate || platformIncomplete) return;
     if (!deviceId.trim()) { setError("Device ID is required"); return; }
     if (!typeId) { setError("Device type is required"); return; }
-    const validationError = validateFields(fieldValues, effectiveFields);
+    const validationError = validateFields(fieldValues, effectiveFields) ?? validateDeviceGeolocation(fieldValues);
     if (validationError) { setError(validationError); return; }
     setLoading(true); setError(null);
     try {
@@ -211,7 +212,7 @@ export default function DeviceManageDialog({
                         definition={field}
                         value={fieldValues[key] ?? null}
                         onChange={(value) => setFieldValues((p) => ({ ...p, [key]: value }))}
-                        placeholder={field.label}
+                        placeholder={isGeolocationKey(key) ? "Latitude, longitude" : field.label}
                       />
                     </div>
                   ))}

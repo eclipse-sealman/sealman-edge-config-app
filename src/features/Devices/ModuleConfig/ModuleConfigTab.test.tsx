@@ -264,10 +264,10 @@ describe("ModuleConfigTab", () => {
       { endpoint_id: "ep-one", type_id: "t", type_label: "PLC", name: "plc-one", fields: { equipment: [FIRST_ROW] } },
     ];
     const apply = () => screen.getByRole("button", { name: /Apply to/ });
-    const rowSelect = () => screen.getByRole("combobox", { name: "equipment: endpoint" });
+    const rowSelect = () => screen.getByRole("combobox", { name: "equipment" });
     const lastRender = () => http.post.mock.calls.filter(([url]) => url.endsWith("/config/render")).at(-1)?.[1];
     const chooseEndpoint = async (name: string) => {
-      fireEvent.click(await screen.findByRole("combobox", { name: "Endpoint: endpoint" }));
+      fireEvent.click(await screen.findByRole("combobox", { name: "Endpoint" }));
       fireEvent.click(await screen.findByText(name, { selector: "span.block" }));
     };
     const chooseRow = async (label: string) => {
@@ -311,7 +311,7 @@ describe("ModuleConfigTab", () => {
       renderTab();
       await chooseEndpoint("plc-one");
       expect(await screen.findByText("Uses the only equipment row")).toBeInTheDocument();
-      expect(screen.queryByRole("combobox", { name: "equipment: endpoint" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("combobox", { name: "equipment" })).not.toBeInTheDocument();
       await waitFor(() => expect(lastRender().rows).toEqual({ endpoint: { equipment: "r1" } }), { timeout: 2000 });
     });
 
@@ -325,8 +325,8 @@ describe("ModuleConfigTab", () => {
       unmount();
 
       renderTab({ prefill: { templateId: 7, values: { $endpoints: { endpoint: "ep-many" }, $rows: { endpoint: { equipment: "gone" } } } } });
-      await waitFor(() => expect(screen.getByRole("combobox", { name: "Endpoint: endpoint" })).toHaveTextContent("plc-many"));
-      expect(await screen.findByRole("combobox", { name: "equipment: endpoint" })).toHaveTextContent("Choose a row");
+      await waitFor(() => expect(screen.getByRole("combobox", { name: "Endpoint" })).toHaveTextContent("plc-many"));
+      expect(await screen.findByRole("combobox", { name: "equipment" })).toHaveTextContent("Choose a row");
       expect(screen.getByText("Choose a row", { selector: "p" })).toBeInTheDocument();
       await waitFor(() => expect(screen.getByText("valid")).toBeInTheDocument(), { timeout: 2000 });
       expect(apply()).toBeDisabled();
@@ -334,7 +334,7 @@ describe("ModuleConfigTab", () => {
 
     it("prefills the row from a revision", async () => {
       renderTab({ prefill: { templateId: 7, values: { $endpoints: { endpoint: "ep-many" }, $rows: { endpoint: { equipment: "r2" } } } } });
-      expect(await screen.findByRole("combobox", { name: "equipment: endpoint" })).toHaveTextContent("2: crm_id — · identifier 41234");
+      expect(await screen.findByRole("combobox", { name: "equipment" })).toHaveTextContent("2: crm_id — · identifier 41234");
     });
   });
 

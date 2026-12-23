@@ -117,7 +117,7 @@ Where the bundle comes from is declared by an upstream of type **`ui`** (at most
 
 | target / placement | Where | `context` |
 |---|---|---|
-| `global` / `section` | Settings → Platform Types, as a card | `user` |
+| `global` / `section` | Settings → Platform Types, as a card in the **Extensions** section below the types | `user`, `typeKind` (the open tab: `device`, `endpoint` or `service`) |
 | `global` / `page` | Own page `/x/<extension>/<path>` + side nav entry | `user`, `subPath` |
 | `device` / `tab` | Device tab `/devices/<id>/x/<extension>/<path>` | `user`, `deviceId`, `deviceTypeId`, `canEdit`, `subPath` |
 | `device` / `section` | Device **Info** tab, as a card below the built-in cards | `user`, `deviceId`, `deviceTypeId`, `canEdit` |

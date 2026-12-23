@@ -77,8 +77,8 @@ describe("request building", () => {
 
 describe("getDeviceSearchJumpPath", () => {
   it("always sends every match type to the device's Assets page", () => {
-    expect(getDeviceSearchJumpPath("1230", { kind: "device_id", fields: [] })).toBe("/devices/1230/assets");
-    expect(getDeviceSearchJumpPath("1230", { kind: "metadata", fields: [] })).toBe("/devices/1230/assets");
+    expect(getDeviceSearchJumpPath("1230", { kind: "device_id", fields: [] })).toBe("/devices/1230/assets?highlightDevice=1");
+    expect(getDeviceSearchJumpPath("1230", { kind: "metadata", fields: [] })).toBe("/devices/1230/assets?highlightDevice=1");
   });
 
   it("sends endpoints and services to the Assets page, naming the endpoint to flash", () => {

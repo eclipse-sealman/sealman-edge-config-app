@@ -5,7 +5,6 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
   ChevronDownIcon,
-  ChevronRightIcon,
   ChevronUpDownIcon,
   CpuChipIcon,
 } from "@heroicons/react/24/outline";
@@ -48,6 +47,7 @@ import { useDeviceManagementPermissions } from "@/features/authorization/permiss
 import { ErrorState, InlineAlert, LoadingState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/lib/errors";
+import { formatDeviceMetadata, isGeolocationKey } from "./geolocation";
 
 function formatDataForTable(data: DeviceData[] | undefined): DeviceDataDisplay[] {
   if (!data) return [];
@@ -146,9 +146,12 @@ export default function DeviceList() {
   // is scoped separately, below, to every metadata key a device has (see metadataSearchIndexColumn).
   const columns = useMemo<ColumnDef<DeviceDataDisplay, any>[]>(() => {
     const metadataColumns = metadataFields.map(([key, field]) =>
-      columnHelper.accessor((row) => formatMetadataValue(row.deviceMetadata[key]?.value, field) || undefined, {
+      columnHelper.accessor((row) => formatDeviceMetadata(key, formatMetadataValue(row.deviceMetadata[key]?.value, field)) || undefined, {
         id: `meta:${key}`,
         header: () => field.label,
+        cell: (info) => isGeolocationKey(key)
+          ? <span title={String(info.row.original.deviceMetadata[key]?.value ?? "")}>{info.getValue()}</span>
+          : info.getValue(),
         enableSorting: true,
         sortingFn: "alphanumeric",
         // devices without a value stay at the bottom in both directions
@@ -242,7 +245,7 @@ export default function DeviceList() {
     return <ErrorState title="Could not load the devices" message={getErrorMessage(error)} />;
 
   return (
-    <div className="@container w-full space-y-4 p-4">
+    <div className="@container w-full space-y-4 p-6">
       <DevicesToolbar
         title="Devices"
         deviceOnlineFilter={deviceOnlineFilter}
@@ -420,9 +423,7 @@ function DeviceTable({ table, search, deletableDevices }: DeviceListProps & { se
                             className={`h-4 w-4 text-muted-foreground transition-transform ${expanded ? "rotate-180" : ""}`}
                           />
                         </>
-                      ) : (
-                        <ChevronRightIcon className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-                      )}
+                      ) : null}
                     </div>
                   </TableCell>
                 </TableRow>

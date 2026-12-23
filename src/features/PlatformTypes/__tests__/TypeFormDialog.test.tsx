@@ -35,6 +35,22 @@ function renderEndpointCreate(supportsListFields = false) {
 }
 
 describe("TypeFormDialog roles", () => {
+  it("focuses the label input when opened", () => {
+    renderEndpointCreate();
+    expect(screen.getByPlaceholderText("Human readable name")).toHaveFocus();
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  });
+
+  it("explains when a removed device field is inherited from the default type", async () => {
+    const onSubmit = vi.fn();
+    render(<TypeFormDialog isOpen onClose={() => {}} onSubmit={onSubmit} singularLabel="Device Type"
+      initial={{ type_id: "custom", label: "Custom", description: null, fields: { geoLocation: stringField("Geo Location") } }}
+      inheritedFieldKeys={["geoLocation"]} />);
+    await userEvent.click(screen.getByRole("button", { name: "Remove field" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText(/comes from the default device type/)).toBeInTheDocument();
+  });
   it("pre-fills ip and name with their roles on create", () => {
     renderEndpointCreate();
     expect(screen.getByLabelText("Role of field ip")).toHaveValue("ip");

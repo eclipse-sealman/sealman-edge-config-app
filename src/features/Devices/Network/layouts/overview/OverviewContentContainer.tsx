@@ -204,11 +204,14 @@ function OverviewContent({ deviceId, contextKey, scanEnabled, onRetry }: {
   const [highlightedEndpointId, setHighlightedEndpointId] = useState<string | null>(() =>
     readAssetsHighlight(window.location.search),
   );
+  const [highlightedDevice, setHighlightedDevice] = useState(() =>
+    new URLSearchParams(window.location.search).get("highlightDevice") === "1",
+  );
   // Presentation only: the same endpoints, either as the accordion list or as tiles on a canvas.
   // Arriving for a highlight always shows the list, where the endpoint can be flashed (this is
   // not persisted as the user's preference).
   const [viewMode, setViewMode] = useState<AssetsViewMode>(() =>
-    highlightedEndpointId ? "list" : loadViewMode(),
+    highlightedEndpointId || highlightedDevice ? "list" : loadViewMode(),
   );
   const changeViewMode = (mode: AssetsViewMode) => {
     setViewMode(mode);
@@ -549,7 +552,7 @@ function OverviewContent({ deviceId, contextKey, scanEnabled, onRetry }: {
           onRetry={() => { void overviewQuery.refetch(); }}
         />
       )}
-      <div className="flex justify-end px-3">
+      <div className="px-3">
         <EndpointActions
           deviceId={deviceId}
           onScan={() => setScanDialogOpen(true)}
@@ -563,7 +566,7 @@ function OverviewContent({ deviceId, contextKey, scanEnabled, onRetry }: {
       {viewMode === "list" ? (
         <>
           <div>
-            <DeviceGatewayCard deviceId={deviceId} />
+            <DeviceGatewayCard deviceId={deviceId} highlighted={highlightedDevice} onHighlightDone={() => setHighlightedDevice(false)} />
           </div>
           <DiscoveredEndpointsCard
             endpoints={discovered}

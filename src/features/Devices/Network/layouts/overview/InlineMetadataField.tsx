@@ -1,10 +1,11 @@
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ReactNode } from "react";
-import FieldValueInput, { formatMetadataValue, type ListRowSlot } from "@/features/PlatformTypes/FieldValueInput";
+import FieldValueInput, { formatMetadataValue, listRowNames, type ListRowSlot } from "@/features/PlatformTypes/FieldValueInput";
 import FileFieldInput from "@/features/PlatformTypes/FileFieldInput";
 import type { FileOwner } from "@/features/PlatformTypes/fileField";
 import type { components } from "@/generated/edge-administration/types";
+import { formatDeviceMetadata } from "@/features/Devices/geolocation";
 
 type FieldDefinition = components["schemas"]["FieldDefinition"];
 
@@ -52,7 +53,8 @@ function ListMetadataValue({ value, definition }: { value: unknown; definition: 
     : [];
 
   if (items.length === 0) {
-    return <span className="text-xs font-normal text-muted-foreground">No items</span>;
+    // Named after the field, as its rows and its add button are: "No equipment".
+    return <span className="text-xs font-normal text-muted-foreground">{definition.label?.trim() ? `No ${listRowNames(definition.label).lower}` : "No items"}</span>;
   }
 
   return (
@@ -70,7 +72,7 @@ function ListMetadataValue({ value, definition }: { value: unknown; definition: 
                 ))}
               </div>
             ) : (
-              <span className="text-muted-foreground">Item {index + 1}</span>
+              <span className="text-muted-foreground">{listRowNames(definition.label).title} {index + 1}</span>
             )}
           </li>
         );
@@ -83,7 +85,7 @@ export default function InlineMetadataField({ label, value, editing, definition,
   if (definition?.type === "file") {
     return (
       <div className="min-w-0 space-y-0.5">
-        <dt className="truncate text-xs text-muted-foreground">{label}</dt>
+        <dt className="truncate text-xs text-muted-foreground">{label}{definition.required && <span className="text-destructive"> *</span>}</dt>
         <dd className="min-h-8 min-w-0 pt-0.5 text-[13px] font-normal">
           <FileFieldInput
             definition={definition}
@@ -97,9 +99,11 @@ export default function InlineMetadataField({ label, value, editing, definition,
       </div>
     );
   }
+  // A list has rows with their own fields and actions: it gets two columns of the grid it is in.
+  const width = definition?.type === "list" ? " sm:col-span-2" : "";
   return (
-    <div className="min-w-0 space-y-0.5">
-      <dt className="truncate text-xs text-muted-foreground">{label}</dt>
+    <div className={`min-w-0 space-y-0.5${width}`}>
+      <dt className="truncate text-xs text-muted-foreground">{label}{definition?.required && <span className="text-destructive"> *</span>}</dt>
       <dd className="min-w-0 text-[13px] font-medium">
         {editing ? (
           <div className="flex min-w-0 items-center gap-1.5">
@@ -122,6 +126,7 @@ export default function InlineMetadataField({ label, value, editing, definition,
                 size="icon"
                 className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
                 aria-label={`Remove ${label}`}
+                title={`Remove ${label}`}
                 onClick={onDelete}
               >
                 <Trash2 />
@@ -135,7 +140,9 @@ export default function InlineMetadataField({ label, value, editing, definition,
             </div>
           ) : (
             <span className="block min-h-8 truncate pt-1 text-[13px] font-medium" title={formatMetadataValue(value, definition ?? { type: "string" })}>
-              {formatMetadataValue(value, definition ?? { type: "string" }) || "-"}
+              {(fileOwner?.kind === "device" && fieldKey
+                ? formatDeviceMetadata(fieldKey, formatMetadataValue(value, definition ?? { type: "string" }))
+                : formatMetadataValue(value, definition ?? { type: "string" })) || "-"}
             </span>
           )
         )}

@@ -187,6 +187,14 @@ function RowEnd({ render, ...row }: ListRowSlot & { render: (row: ListRowSlot) =
   return render(row);
 }
 
+/** What one row of a list field is called: its label ("Equipment 1", "Add equipment"), or "item" without one. */
+export function listRowNames(label?: string | null) {
+  const title = label?.trim() || "Item";
+  // Only a plain capitalised word is lowered; "PLC modules" keeps its capitals.
+  const lower = /^[A-Z][a-z]/.test(title) ? title[0].toLowerCase() + title.slice(1) : title;
+  return { title, lower };
+}
+
 function ListFieldValueInput({
   definition,
   value,
@@ -197,6 +205,7 @@ function ListFieldValueInput({
   const valid = value == null || (Array.isArray(value) && value.every(isListRow));
   const items = Array.isArray(value) && value.every(isListRow) ? value : [];
   const fields = orderedItemFields(definition);
+  const names = listRowNames(definition.label);
 
   // The row slot may call back later (after a lookup): it must merge into the rows as they are then.
   const latest = useRef({ items, onChange });
@@ -230,36 +239,39 @@ function ListFieldValueInput({
       {items.map((item, index) => (
         <div key={typeof item.id === "string" ? item.id : `new-${index}`} className="rounded-md border p-3">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Item {index + 1}</span>
+            <span className="text-xs font-medium text-muted-foreground">{names.title} {index + 1}</span>
             <Button
               type="button"
               variant="ghost"
               size="icon"
               className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
-              aria-label={`Remove item ${index + 1}`}
-              title={`Remove item ${index + 1}`}
+              aria-label={`Remove ${names.lower} ${index + 1}`}
+              title={`Remove ${names.lower} ${index + 1}`}
               disabled={disabled}
               onClick={() => onChange(items.filter((_, itemIndex) => itemIndex !== index))}
             >
               <Trash2 />
             </Button>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {fields.map(([key, field]) => (
-              <div key={key} className="min-w-0 space-y-1">
-                <span className="text-xs font-medium text-muted-foreground">{field.label}</span>
-                <FieldValueInput
-                  definition={field}
-                  value={item[key] ?? null}
-                  onChange={(next) => updateItem(index, key, next)}
-                  disabled={disabled}
-                />
-              </div>
-            ))}
+          {/* The row-end content sits on the line of the fields, level with their inputs; it wraps below when it does not fit. */}
+          <div className="flex flex-wrap items-end gap-2">
+            <div className={`grid min-w-0 flex-1 basis-40 gap-3 ${fields.length > 1 ? "sm:grid-cols-2" : ""}`}>
+              {fields.map(([key, field]) => (
+                <div key={key} className="min-w-0 space-y-1">
+                  <span className="text-xs font-medium text-muted-foreground">{field.label}</span>
+                  <FieldValueInput
+                    definition={field}
+                    value={item[key] ?? null}
+                    onChange={(next) => updateItem(index, key, next)}
+                    disabled={disabled}
+                  />
+                </div>
+              ))}
+            </div>
+            {renderListRowEnd && (
+              <RowEnd render={renderListRowEnd} index={index} item={item} updateItem={(patch) => patchRow(index, item.id, patch)} />
+            )}
           </div>
-          {renderListRowEnd && (
-            <RowEnd render={renderListRowEnd} index={index} item={item} updateItem={(patch) => patchRow(index, item.id, patch)} />
-          )}
         </div>
       ))}
       <Button
@@ -270,7 +282,7 @@ function ListFieldValueInput({
         onClick={() => onChange([...items, newListRow(definition)])}
       >
         <Plus />
-        Add item
+        Add {names.lower}
       </Button>
     </div>
   );

@@ -233,8 +233,8 @@ describe("device list with search filters", () => {
     await user.click(table.getByText("1230"));
     expect(table.getByText("City:")).toBeInTheDocument();
 
-    await user.click(table.getByRole("button", { name: /Jump to Metadata page of device 1230/ }));
-    expect(screen.getByTestId("location")).toHaveTextContent("/devices/1230/assets");
+    await user.click(table.getByRole("button", { name: /Jump to Device data page of device 1230/ }));
+    expect(screen.getByTestId("location")).toHaveTextContent("/devices/1230/assets?highlightDevice=1");
   });
 
   it("jumps to the Assets page, naming the endpoint to flash", async () => {

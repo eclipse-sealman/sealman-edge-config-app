@@ -29,9 +29,9 @@ export default function TemplateGroupList() {
 
   return (
     <>
-      <section className="flex w-full items-start justify-between gap-4 rounded-lg border bg-card p-5">
-        <div>
-          <h1 className="text-xl font-semibold">Module Templates</h1>
+      <section className="flex w-full flex-wrap items-start justify-between gap-4 rounded-lg border bg-card px-4 py-3">
+        <div className="min-w-0">
+          <h1 className="text-lg font-semibold tracking-tight">Module Templates</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Select a template group to configure edge modules from its templates. A template group ties its templates to modules
             and, optionally, to scopes.

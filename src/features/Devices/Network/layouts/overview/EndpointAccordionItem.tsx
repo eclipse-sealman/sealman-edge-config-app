@@ -38,7 +38,7 @@ interface props {
   onHighlightDone?: () => void;
 }
 
-const HIGHLIGHT_DURATION_MS = 4000;
+const HIGHLIGHT_DURATION_MS = 8000;
 const GuardedButton = withPermissionRequiredTooltip(Button);
 
 function readValues(data: Record<string, { value?: unknown }> | null | undefined): Record<string, unknown> {
@@ -269,11 +269,11 @@ export default function EndpointAccordionItem({ endpoint, deviceId, onCreated, o
                 {display.isUnidentified ? <HelpCircle className="h-4.5 w-4.5" /> : <Server className="h-4.5 w-4.5" />}
               </span>
               <div className="min-w-0 flex-1">
-                <span className={`block text-[10px] font-semibold uppercase tracking-wide ${display.isUnidentified ? "text-orange-700" : "text-blue-700"}`}>
+                <span className={`block text-xs font-medium ${display.isUnidentified ? "text-orange-700" : "text-muted-foreground"}`}>
                   Endpoint · {endpoint.type_label ?? "Unidentified"}
                 </span>
                 <div className="flex min-w-0 items-center gap-2">
-                  <strong className={`truncate text-[13px] ${display.isUnidentified ? "font-medium text-orange-700" : needsAssignment ? "font-medium text-amber-700" : "font-semibold text-slate-900"}`}>
+                  <strong className={`truncate text-sm ${display.isUnidentified ? "font-medium text-orange-700" : needsAssignment ? "font-medium text-amber-700" : "font-semibold text-slate-900"}`}>
                     {display.title}
                   </strong>
                   {needsAssignment && <Badge variant="outline" className="shrink-0 border-amber-400 bg-amber-100 text-amber-700">Not assigned</Badge>}
@@ -377,6 +377,13 @@ export default function EndpointAccordionItem({ endpoint, deviceId, onCreated, o
                 <dt className="text-[11px] text-muted-foreground">Endpoint type</dt>
                 <dd className="mt-1 min-h-8 pt-1 text-[13px] font-medium">{endpoint.type_label ?? "Unidentified"}</dd>
               </div>
+              {/* Read-only facts first, then the fields that Edit opens. */}
+              {showState && (
+                <div className="min-w-0">
+                  <dt className="text-[11px] text-muted-foreground">Last status change</dt>
+                  <dd className="mt-1 min-h-8 pt-1 text-[13px] font-medium">{endpoint.lastStatusChange ?? "-"}</dd>
+                </div>
+              )}
               {ipField ? (
                 <InlineMetadataField
                   label="IP address"
@@ -389,12 +396,6 @@ export default function EndpointAccordionItem({ endpoint, deviceId, onCreated, o
                 <div className="min-w-0">
                   <dt className="text-[11px] text-muted-foreground">IP address</dt>
                   <dd className="mt-1 min-h-8 break-all pt-1 font-mono text-xs">{endpoint.ip ?? "-"}</dd>
-                </div>
-              )}
-              {showState && (
-                <div className="min-w-0">
-                  <dt className="text-[11px] text-muted-foreground">Last status change</dt>
-                  <dd className="mt-1 min-h-8 pt-1 text-[13px] font-medium">{endpoint.lastStatusChange ?? "-"}</dd>
                 </div>
               )}
               {endpointFacts.map(([key, resolved]) => (
@@ -556,6 +557,8 @@ export default function EndpointAccordionItem({ endpoint, deviceId, onCreated, o
                 )}
                 <dl className="grid grid-cols-1 gap-x-6 gap-y-3 pt-3 sm:grid-cols-2 lg:grid-cols-4">
                   <InlineMetadataField label="Service type" value={activePort.type_label ?? "Unidentified"} editing={false} />
+                  <InlineMetadataField label="Endpoint" value={display.title} editing={false} />
+                  {showState && <InlineMetadataField label="Last status change" value={activePort.lastStatusChange ?? "-"} editing={false} />}
                   <InlineMetadataField
                     label={servicePortField?.label ?? "Port"}
                     value={editingServiceId === activePort.service_id && servicePortKey ? serviceValues[servicePortKey] : servicePortData?.value ?? activePort.port}
@@ -563,8 +566,6 @@ export default function EndpointAccordionItem({ endpoint, deviceId, onCreated, o
                     editing={editingServiceId === activePort.service_id && Boolean(servicePortKey)}
                     onChange={(value) => servicePortKey && setServiceValue(servicePortKey, value)}
                   />
-                  <InlineMetadataField label="Endpoint" value={display.title} editing={false} />
-                  {showState && <InlineMetadataField label="Last status change" value={activePort.lastStatusChange ?? "-"} editing={false} />}
                   {Object.entries(serviceFields)
                     .filter(([key]) => key !== servicePortKey)
                     .map(([key, definition]) => {

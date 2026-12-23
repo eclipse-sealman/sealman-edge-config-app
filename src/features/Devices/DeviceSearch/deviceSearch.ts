@@ -80,6 +80,8 @@ export function getDeviceSearchJumpPath(deviceId: string, match: DeviceSearchMat
   const params = new URLSearchParams();
   if ((match.kind === "endpoint" || match.kind === "service") && match.endpoint_id) {
     params.set(ASSETS_HIGHLIGHT_PARAM, match.endpoint_id);
+  } else if (match.kind === "device_id" || match.kind === "metadata") {
+    params.set("highlightDevice", "1");
   }
   const query = params.toString();
   return `/devices/${deviceId}/assets${query ? `?${query}` : ""}`;
