@@ -14,6 +14,8 @@ type ExtensionOutletProps = {
   fallback?: ReactNode;
   /** field-row placement: row props (fieldKey, item, updateItem) passed to the panel. */
   extraProps?: Record<string, unknown>;
+  /** section placement: shown above the cards, only when at least one extension contributes. */
+  header?: ReactNode;
 };
 
 export default function ExtensionOutlet({
@@ -23,6 +25,7 @@ export default function ExtensionOutlet({
   onDataChanged,
   fallback = null,
   extraProps,
+  header,
 }: ExtensionOutletProps) {
   const { contributions } = useContributions(
     target,
@@ -66,6 +69,7 @@ export default function ExtensionOutlet({
 
   return (
     <>
+      {contributions.length > 0 && header}
       {contributions.map((c) => (
         <Fragment key={`${c.extension}|${c.module}`}>
           <div className="bg-card border rounded-lg p-4 space-y-4">

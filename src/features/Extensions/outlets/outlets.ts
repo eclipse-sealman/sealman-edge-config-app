@@ -20,8 +20,9 @@ export const SUPPORTED_OUTLETS: ReadonlyArray<OutletInfo> = [
     target: "global",
     placement: "section",
     label: "Platform types and settings card",
-    description: "A card on the platform types/settings page.",
-    contextFields: [],
+    description: "A card in the Extensions section of the platform types/settings page.",
+    // typeKind: the open tab, "device", "endpoint" or "service"
+    contextFields: ["typeKind"],
     componentKind: "global",
   },
   {

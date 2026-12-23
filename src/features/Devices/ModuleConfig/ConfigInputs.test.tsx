@@ -43,7 +43,7 @@ describe("EndpointSlots type restriction", () => {
 
   it("offers only endpoints of an allowed type", async () => {
     renderSlots([slot({ endpoint_types: ["plc"] }), slot({ key: "any", slot: "any" })]);
-    fireEvent.click(screen.getByRole("combobox", { name: "Endpoint: endpoint" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Endpoint" }));
     expect(await screen.findByText("plc-1", { selector: "span.block" })).toBeInTheDocument();
     expect(screen.queryByText("mb-1", { selector: "span.block" })).not.toBeInTheDocument();
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
@@ -54,7 +54,7 @@ describe("EndpointSlots type restriction", () => {
   it("says which type is missing, for that slot only", () => {
     renderSlots([slot({ endpoint_types: ["robot", "gone"] }), slot({ key: "other", slot: "other" })]);
     expect(screen.getByText("This device has no endpoint of type Robot, gone")).toBeInTheDocument();
-    expect(screen.queryByRole("combobox", { name: "Endpoint: endpoint" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Endpoint" })).not.toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Endpoint: other" })).toBeInTheDocument();
   });
 
@@ -66,13 +66,13 @@ describe("EndpointSlots type restriction", () => {
 
   it("does not clear a fitting choice", async () => {
     renderSlots([slot({ endpoint_types: ["plc"] })], { endpoint: "e1" });
-    await screen.findByRole("combobox", { name: "Endpoint: endpoint" });
+    await screen.findByRole("combobox", { name: "Endpoint" });
     expect(clear).not.toHaveBeenCalled();
   });
 
   it("says which type is missing when the endpoint has no fitting service", async () => {
     renderSlots([slot({ service_fields: ["port"], service_types: ["ssh"] })], { endpoint: "e1" });
     expect(await screen.findByText("This endpoint has no service of type SSH")).toBeInTheDocument();
-    expect(screen.queryByRole("combobox", { name: "Service: endpoint" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Service" })).not.toBeInTheDocument();
   });
 });

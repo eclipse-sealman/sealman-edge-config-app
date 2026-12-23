@@ -137,8 +137,8 @@ describe("EndpointAccordionItem", () => {
     await user.click(screen.getByRole("button", { name: "Endpoint details" }));
     expect(await screen.findByText("Equipments")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Edit endpoint details" }));
-    expect(screen.getByRole("button", { name: "Add item" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Add item" }));
+    expect(screen.getByRole("button", { name: "Add equipments" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Add equipments" }));
     expect(screen.getByText("Serial Number")).toBeInTheDocument();
   });
 
@@ -250,7 +250,7 @@ describe("EndpointAccordionItem", () => {
       endpoint_data: { equipment: { value: [{ id: "row", serial: null }], field: equipment } },
     });
     await userEvent.click(screen.getByRole("button", { name: "Endpoint details" }));
-    expect(screen.getByRole("list", { name: "Equipment items" })).toHaveTextContent("Item 1");
+    expect(screen.getByRole("list", { name: "Equipment items" })).toHaveTextContent("Equipment 1");
     expect(screen.queryByText("DEFAULT-SERIAL")).not.toBeInTheDocument();
   });
 

@@ -231,9 +231,9 @@ describe("TemplatePage", () => {
     fireEvent.click(within(before).getByRole("combobox"));
     fireEvent.click(await screen.findByText("dev-1 · Test bench"));
     const preview = await screen.findByRole("region", { name: "Preview" });
-    fireEvent.click(await within(preview).findByRole("combobox", { name: "Endpoint: endpoint" }));
+    fireEvent.click(await within(preview).findByRole("combobox", { name: "Endpoint" }));
     fireEvent.click(await screen.findByText("plc-1", { selector: "span.block" }));
-    fireEvent.click(await within(preview).findByRole("combobox", { name: "equipment: endpoint" }));
+    fireEvent.click(await within(preview).findByRole("combobox", { name: "equipment" }));
     fireEvent.click(await screen.findByText("2: identifier 41234"));
     await waitFor(() => expect(http.post).toHaveBeenLastCalledWith("/module-config-templates/preview", expect.objectContaining({
       endpoints: { endpoint: "e1" }, rows: { endpoint: { equipment: "r2" } },
