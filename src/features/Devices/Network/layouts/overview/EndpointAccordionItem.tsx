@@ -377,6 +377,13 @@ export default function EndpointAccordionItem({ endpoint, deviceId, onCreated, o
                 <dt className="text-[11px] text-muted-foreground">Endpoint type</dt>
                 <dd className="mt-1 min-h-8 pt-1 text-[13px] font-medium">{endpoint.type_label ?? "Unidentified"}</dd>
               </div>
+              {/* Read-only facts first, then the fields that Edit opens. */}
+              {showState && (
+                <div className="min-w-0">
+                  <dt className="text-[11px] text-muted-foreground">Last status change</dt>
+                  <dd className="mt-1 min-h-8 pt-1 text-[13px] font-medium">{endpoint.lastStatusChange ?? "-"}</dd>
+                </div>
+              )}
               {ipField ? (
                 <InlineMetadataField
                   label="IP address"
@@ -389,12 +396,6 @@ export default function EndpointAccordionItem({ endpoint, deviceId, onCreated, o
                 <div className="min-w-0">
                   <dt className="text-[11px] text-muted-foreground">IP address</dt>
                   <dd className="mt-1 min-h-8 break-all pt-1 font-mono text-xs">{endpoint.ip ?? "-"}</dd>
-                </div>
-              )}
-              {showState && (
-                <div className="min-w-0">
-                  <dt className="text-[11px] text-muted-foreground">Last status change</dt>
-                  <dd className="mt-1 min-h-8 pt-1 text-[13px] font-medium">{endpoint.lastStatusChange ?? "-"}</dd>
                 </div>
               )}
               {endpointFacts.map(([key, resolved]) => (
@@ -555,6 +556,8 @@ export default function EndpointAccordionItem({ endpoint, deviceId, onCreated, o
                 )}
                 <dl className="grid grid-cols-1 gap-x-6 gap-y-3 pt-3 sm:grid-cols-2 lg:grid-cols-4">
                   <InlineMetadataField label="Service type" value={activePort.type_label ?? "Unidentified"} editing={false} />
+                  <InlineMetadataField label="Endpoint" value={display.title} editing={false} />
+                  {showState && <InlineMetadataField label="Last status change" value={endpoint.lastStatusChange ?? "-"} editing={false} />}
                   <InlineMetadataField
                     label={servicePortField?.label ?? "Port"}
                     value={editingServiceId === activePort.service_id && servicePortKey ? serviceValues[servicePortKey] : servicePortData?.value ?? activePort.port}
@@ -562,8 +565,6 @@ export default function EndpointAccordionItem({ endpoint, deviceId, onCreated, o
                     editing={editingServiceId === activePort.service_id && Boolean(servicePortKey)}
                     onChange={(value) => servicePortKey && setServiceValue(servicePortKey, value)}
                   />
-                  <InlineMetadataField label="Endpoint" value={display.title} editing={false} />
-                  {showState && <InlineMetadataField label="Last status change" value={endpoint.lastStatusChange ?? "-"} editing={false} />}
                   {Object.entries(serviceFields)
                     .filter(([key]) => key !== servicePortKey)
                     .map(([key, definition]) => {
