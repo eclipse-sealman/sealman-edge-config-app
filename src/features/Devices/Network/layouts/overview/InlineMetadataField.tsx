@@ -103,7 +103,7 @@ export default function InlineMetadataField({ label, value, editing, definition,
   const width = definition?.type === "list" ? " sm:col-span-2" : "";
   return (
     <div className={`min-w-0 space-y-0.5${width}`}>
-      <dt className="truncate text-xs text-muted-foreground">{label}</dt>
+      <dt className="truncate text-xs text-muted-foreground">{label}{definition?.required && <span className="text-destructive"> *</span>}</dt>
       <dd className="min-w-0 text-[13px] font-medium">
         {editing ? (
           <div className="flex min-w-0 items-center gap-1.5">
