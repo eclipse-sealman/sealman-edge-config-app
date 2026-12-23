@@ -38,7 +38,7 @@ interface props {
   onHighlightDone?: () => void;
 }
 
-const HIGHLIGHT_DURATION_MS = 4000;
+const HIGHLIGHT_DURATION_MS = 8000;
 const GuardedButton = withPermissionRequiredTooltip(Button);
 
 function readValues(data: Record<string, { value?: unknown }> | null | undefined): Record<string, unknown> {
@@ -269,11 +269,11 @@ export default function EndpointAccordionItem({ endpoint, deviceId, onCreated, o
                 {display.isUnidentified ? <HelpCircle className="h-4.5 w-4.5" /> : <Server className="h-4.5 w-4.5" />}
               </span>
               <div className="min-w-0 flex-1">
-                <span className={`block text-[10px] font-semibold uppercase tracking-wide ${display.isUnidentified ? "text-orange-700" : "text-blue-700"}`}>
+                <span className={`block text-xs font-medium ${display.isUnidentified ? "text-orange-700" : "text-muted-foreground"}`}>
                   Endpoint · {endpoint.type_label ?? "Unidentified"}
                 </span>
                 <div className="flex min-w-0 items-center gap-2">
-                  <strong className={`truncate text-[13px] ${display.isUnidentified ? "font-medium text-orange-700" : needsAssignment ? "font-medium text-amber-700" : "font-semibold text-slate-900"}`}>
+                  <strong className={`truncate text-sm ${display.isUnidentified ? "font-medium text-orange-700" : needsAssignment ? "font-medium text-amber-700" : "font-semibold text-slate-900"}`}>
                     {display.title}
                   </strong>
                   {needsAssignment && <Badge variant="outline" className="shrink-0 border-amber-400 bg-amber-100 text-amber-700">Not assigned</Badge>}

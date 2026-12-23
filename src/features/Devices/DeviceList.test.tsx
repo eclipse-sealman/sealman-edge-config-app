@@ -46,6 +46,7 @@ describe("device list delete permissions", () => {
     const view = render(<QueryClientProvider client={client}><MemoryRouter><DeviceList /></MemoryRouter></QueryClientProvider>);
 
     await waitFor(() => expect(screen.getByRole("button", { name: "Delete device device-1" })).toBeEnabled());
+    expect(screen.getByRole("heading", { name: "Devices" }).parentElement?.parentElement).toHaveClass("min-h-9");
     expect(screen.getByRole("button", { name: "Add Device" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Delete device device-2" })).toBeDisabled();
     expect(mocks.getDeviceManagementPermissions).toHaveBeenCalledTimes(1);

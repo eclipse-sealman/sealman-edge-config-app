@@ -4,8 +4,27 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { components } from "@/generated/edge-administration/types";
 import FieldValueInput, { formatMetadataValue, validateFieldValue, validateFields } from "../FieldValueInput";
+import { formatDeviceMetadata, validateDeviceGeolocation } from "@/features/Devices/geolocation";
 
 type FieldDefinition = components["schemas"]["FieldDefinition"];
+
+describe("device geolocation", () => {
+  it("rounds only valid display values while keeping the original intact", () => {
+    const value = "50.77626304209311, 6.095528435681651";
+    expect(formatDeviceMetadata("geoLocation", value)).toBe("50.78, 6.10");
+    expect(value).toBe("50.77626304209311, 6.095528435681651");
+    expect(formatDeviceMetadata("description", value)).toBe(value);
+  });
+
+  it("rejects malformed or out-of-range coordinates and allows empty optional values", () => {
+    for (const value of ["hello", "1, 2, 3", "91, 0", "0, -181", "1,", "1e2, 2"]) {
+      expect(validateDeviceGeolocation({ geoLocation: value })).not.toBeNull();
+    }
+    for (const value of ["", "-90, 180", "50.77626304209311, 6.095528435681651"]) {
+      expect(validateDeviceGeolocation({ geoLocation: value })).toBeNull();
+    }
+  });
+});
 
 const equipmentField: FieldDefinition = {
   type: "list",

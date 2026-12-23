@@ -1,4 +1,5 @@
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
+import { Arrow } from "@radix-ui/react-tooltip";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 export default function FieldInfoTooltip({ text }: { text: string }) {
@@ -14,8 +15,9 @@ export default function FieldInfoTooltip({ text }: { text: string }) {
             <InformationCircleIcon className="h-3.5 w-3.5" />
           </button>
         </TooltipTrigger>
-        <TooltipContent side="top" className="max-w-72 leading-relaxed">
+        <TooltipContent side="top" className="max-w-72 overflow-visible leading-relaxed">
           {text}
+          <Arrow className="fill-primary" width={10} height={5} />
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

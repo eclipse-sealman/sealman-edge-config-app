@@ -211,7 +211,6 @@ function FieldStep({
             onClick={() => onPick({ field: item.key, label: item.label })}
           >
             <span className="truncate">{item.label}</span>
-            {item.label !== item.key && <span className="truncate text-xs text-muted-foreground">{item.key}</span>}
           </button>
         ))}
       </div>

@@ -5,10 +5,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { DeviceSearchMatch } from "@/generated/edge-administration/hooks/devices/useSearchDevices";
 import { getDeviceSearchJumpPath, splitByTerms } from "./deviceSearch";
+import { formatDeviceMetadata } from "../geolocation";
 
 const KIND_LABEL: Record<DeviceSearchMatch["kind"], string> = {
   device_id: "Device ID",
-  metadata: "Metadata",
+  metadata: "Device data",
   endpoint: "Endpoint",
   service: "Service",
 };
@@ -67,7 +68,7 @@ export default function DeviceMatchList({
                   <div key={`${field.key ?? "type"}:${fieldIndex}`} className="flex gap-1.5">
                     <dt className="text-muted-foreground">{field.label}:</dt>
                     <dd className="break-all">
-                      <Highlighted text={field.value} terms={terms} />
+                      <Highlighted text={match.kind === "metadata" && field.key ? formatDeviceMetadata(field.key, field.value) : field.value} terms={terms} />
                     </dd>
                   </div>
                 ))}

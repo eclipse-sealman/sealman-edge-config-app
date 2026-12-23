@@ -5,6 +5,7 @@ import FieldValueInput, { formatMetadataValue, type ListRowSlot } from "@/featur
 import FileFieldInput from "@/features/PlatformTypes/FileFieldInput";
 import type { FileOwner } from "@/features/PlatformTypes/fileField";
 import type { components } from "@/generated/edge-administration/types";
+import { formatDeviceMetadata } from "@/features/Devices/geolocation";
 
 type FieldDefinition = components["schemas"]["FieldDefinition"];
 
@@ -83,7 +84,7 @@ export default function InlineMetadataField({ label, value, editing, definition,
   if (definition?.type === "file") {
     return (
       <div className="min-w-0 space-y-0.5">
-        <dt className="truncate text-xs text-muted-foreground">{label}</dt>
+        <dt className="truncate text-xs text-muted-foreground">{label}{definition.required && <span className="text-destructive"> *</span>}</dt>
         <dd className="min-h-8 min-w-0 pt-0.5 text-[13px] font-normal">
           <FileFieldInput
             definition={definition}
@@ -99,7 +100,7 @@ export default function InlineMetadataField({ label, value, editing, definition,
   }
   return (
     <div className="min-w-0 space-y-0.5">
-      <dt className="truncate text-xs text-muted-foreground">{label}</dt>
+      <dt className="truncate text-xs text-muted-foreground">{label}{definition?.required && <span className="text-destructive"> *</span>}</dt>
       <dd className="min-w-0 text-[13px] font-medium">
         {editing ? (
           <div className="flex min-w-0 items-center gap-1.5">
@@ -122,6 +123,7 @@ export default function InlineMetadataField({ label, value, editing, definition,
                 size="icon"
                 className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
                 aria-label={`Remove ${label}`}
+                title={`Remove ${label}`}
                 onClick={onDelete}
               >
                 <Trash2 />
@@ -135,7 +137,9 @@ export default function InlineMetadataField({ label, value, editing, definition,
             </div>
           ) : (
             <span className="block min-h-8 truncate pt-1 text-[13px] font-medium" title={formatMetadataValue(value, definition ?? { type: "string" })}>
-              {formatMetadataValue(value, definition ?? { type: "string" }) || "-"}
+              {(fileOwner?.kind === "device" && fieldKey
+                ? formatDeviceMetadata(fieldKey, formatMetadataValue(value, definition ?? { type: "string" }))
+                : formatMetadataValue(value, definition ?? { type: "string" })) || "-"}
             </span>
           )
         )}

@@ -8,7 +8,7 @@ import { getDeviceSearchJumpPath, splitByTerm } from "./deviceSearch";
 
 const KIND_LABEL: Record<DeviceSearchMatch["kind"], string> = {
   device_id: "Device ID",
-  metadata: "Metadata",
+  metadata: "Device data",
   endpoint: "Endpoint",
   service: "Service",
 };

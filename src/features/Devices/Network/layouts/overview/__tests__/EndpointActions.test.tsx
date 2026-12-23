@@ -43,4 +43,15 @@ describe("EndpointActions", () => {
     expect(screen.queryByRole("button", { name: "Scan Network" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add Endpoint" })).toBeEnabled();
   });
+
+  it("keeps view controls separate from the endpoint actions", () => {
+    vi.mocked(usePermissions).mockReturnValue({ hasPermission: true });
+    render(<EndpointActions deviceId="device-a" onScan={vi.fn()} isScanning={false} onAddEndpoint={vi.fn()} leading={<div>View controls</div>} />);
+
+    const controls = screen.getByText("View controls");
+    const actions = screen.getByRole("button", { name: "Add Endpoint" }).closest(".ml-auto");
+    expect(controls.parentElement).toHaveClass("justify-between");
+    expect(actions).toHaveClass("ml-auto");
+    expect(actions?.parentElement).toBe(controls.parentElement);
+  });
 });

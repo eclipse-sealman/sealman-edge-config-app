@@ -70,7 +70,7 @@
   --animate-sweep: sweep 5s ease-in-out infinite;
   --animate-breathe: breathe 3s ease-in-out infinite;
   --animate-indeterminate: indeterminate 1.4s ease-in-out infinite;
-  --animate-search-highlight: search-highlight 1.2s ease-in-out 3;
+  --animate-search-highlight: search-highlight 1.2s ease-in-out 6;
 
   @keyframes indeterminate {
     0% {
