@@ -1,9 +1,10 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { edgeConfigApiInstance } from "@/api/edgeConfig/edgeConfigApi";
 import { queryClient } from "@/config/queryConfig";
+import { FAILED_DISCOVERED_DEVICES_QUERY_KEY } from "@/features/DeviceDiscovery/deviceDiscoveryApi";
 import DeviceDiscoverySettings from "./DeviceDiscoverySettings";
 
 vi.mock("@/features/authorization/permissions/use-permissions", () => ({
@@ -86,5 +87,29 @@ describe("device discovery settings", () => {
     expect(vi.mocked(edgeConfigApiInstance.post).mock.calls).toEqual([
       ["/platform/device-discovery/failed-devices/1002/retry"],
     ]);
+  });
+
+  it("shows the failed devices in pages of 10", async () => {
+    const devices = Array.from({ length: 12 }, (_, index) => failed(String(1001 + index)));
+    vi.mocked(edgeConfigApiInstance.get).mockImplementation(async (url) => ({
+      data: url === "/platform/device-discovery/failed-devices" ? devices : responses[url],
+    }));
+    renderPage();
+    expect(await screen.findByRole("cell", { name: "1001" })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "1010" })).toBeInTheDocument();
+    expect(screen.queryByRole("cell", { name: "1011" })).not.toBeInTheDocument();
+    expect(screen.getByText("1–10 of 12")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("cell", { name: "1011" })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "1012" })).toBeInTheDocument();
+    expect(screen.getByText("11–12 of 12")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+
+    act(() => {
+      queryClient.setQueryData(FAILED_DISCOVERED_DEVICES_QUERY_KEY, devices.slice(0, 10));
+    });
+    expect(await screen.findByRole("cell", { name: "1001" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
   });
 });

@@ -27,6 +27,8 @@ import { formatDate } from "@/features/ModuleConfigTemplates/utils";
 import { usePlatformFunctions } from "@/features/PlatformFunctions/platformFunctionsApi";
 import { getErrorMessage } from "@/lib/errors";
 
+const PAGE_SIZE = 10;
+
 function FailedDeviceRow({ device, attemptLimit }: { device: FailedDiscoveredDevice; attemptLimit: number }) {
   // One mutation per row, so the pending state and the error belong to this device only.
   const retry = useRetryDiscoveredDevice();
@@ -66,6 +68,12 @@ function FailedDeviceRow({ device, attemptLimit }: { device: FailedDiscoveredDev
 
 function FailedDevices({ attemptLimit }: { attemptLimit: number }) {
   const query = useFailedDiscoveredDevices();
+  const [page, setPage] = useState(0);
+  const total = query.data?.length ?? 0;
+  const lastPage = Math.max(0, Math.ceil(total / PAGE_SIZE) - 1);
+  // The list can get shorter (retry, refetch), so the shown page is clamped to the pages that exist.
+  const shownPage = Math.min(page, lastPage);
+  const start = shownPage * PAGE_SIZE;
 
   return (
     <section className="space-y-3">
@@ -98,11 +106,26 @@ function FailedDevices({ attemptLimit }: { attemptLimit: number }) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {query.data.map((device) => (
+              {query.data.slice(start, start + PAGE_SIZE).map((device) => (
                 <FailedDeviceRow key={device.device_id} device={device} attemptLimit={attemptLimit} />
               ))}
             </TableBody>
           </Table>
+          {total > PAGE_SIZE && (
+            <div className="flex items-center justify-between gap-4 border-t px-2 py-2">
+              <p className="text-sm text-muted-foreground">
+                {start + 1}–{Math.min(start + PAGE_SIZE, total)} of {total}
+              </p>
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" size="sm" disabled={shownPage === 0} onClick={() => setPage(shownPage - 1)}>
+                  Previous
+                </Button>
+                <Button type="button" variant="outline" size="sm" disabled={shownPage === lastPage} onClick={() => setPage(shownPage + 1)}>
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </section>
