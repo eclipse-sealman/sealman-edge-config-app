@@ -1,3 +1,14 @@
+import { useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { ErrorState, InlineAlert, LoadingState } from "@/components/ui/page-state";
@@ -9,7 +20,7 @@ import {
   useDeviceDiscoverySettings,
   useFailedDiscoveredDevices,
   useRetryDiscoveredDevice,
-  useUpdateDeviceDiscoverySettings,
+  useSetDeviceDiscoveryEnabled,
   type FailedDiscoveredDevice,
 } from "@/features/DeviceDiscovery/deviceDiscoveryApi";
 import { formatDate } from "@/features/ModuleConfigTemplates/utils";
@@ -38,6 +49,7 @@ function FailedDeviceRow({ device, attemptLimit }: { device: FailedDiscoveredDev
           size="sm"
           disabled={!canWrite || retry.isPending}
           title={canWrite ? undefined : noPermissionsMessage}
+          aria-label={`Retry ${device.device_id}`}
           onClick={() => retry.mutate(device.device_id)}
         >
           {retry.isPending ? "Retrying..." : "Retry"}
@@ -80,7 +92,9 @@ function FailedDevices({ attemptLimit }: { attemptLimit: number }) {
                 <TableHead>Code</TableHead>
                 <TableHead>Reason</TableHead>
                 <TableHead>Last attempt</TableHead>
-                <TableHead />
+                <TableHead>
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -98,7 +112,8 @@ function FailedDevices({ attemptLimit }: { attemptLimit: number }) {
 export default function DeviceDiscoverySettings() {
   const settingsQuery = useDeviceDiscoverySettings();
   const functions = usePlatformFunctions().data;
-  const update = useUpdateDeviceDiscoverySettings();
+  const update = useSetDeviceDiscoveryEnabled();
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const { hasPermission: canWrite, noPermissionsMessage } = usePermissions({ permissionKey: PERMISSION_KEYS.PLATFORM_CONFIG_WRITE });
   const settings = settingsQuery.data;
 
@@ -122,24 +137,29 @@ export default function DeviceDiscoverySettings() {
       )}
 
       <div className="space-y-1">
-        <div className="flex items-center justify-between gap-6 rounded-lg border bg-background px-6 py-4 shadow-xs">
-          <div className="space-y-1">
-            <Label htmlFor="deviceDiscovery" className="cursor-pointer">
-              Device discovery
-            </Label>
-            <p className="text-sm text-muted-foreground">
-              When enabled, new IoT Edge devices of the IoT Hub are registered automatically. A device keeps its hub
-              identity and its deployment. Fields with no matching twin tag stay empty. The change applies at once.
-            </p>
+        {!settings ? (
+          <LoadingState label="Loading device discovery..." />
+        ) : (
+          <div className="flex items-center justify-between gap-6 rounded-lg border bg-background px-6 py-4 shadow-xs">
+            <div className="space-y-1">
+              <Label htmlFor="deviceDiscovery" className="cursor-pointer">
+                Device discovery
+              </Label>
+              <p className="text-sm text-muted-foreground">
+                When enabled, new IoT Edge devices of the IoT Hub are registered automatically. A device keeps its hub
+                identity and its deployment. Fields with no matching twin tag stay empty. The change applies at once.
+              </p>
+            </div>
+            <Switch
+              id="deviceDiscovery"
+              checked={settings.enabled}
+              disabled={!canWrite || update.isPending}
+              title={canWrite ? undefined : noPermissionsMessage}
+              // Enabling changes devices, so it is confirmed first; disabling applies at once.
+              onCheckedChange={(enabled) => (enabled ? setConfirmOpen(true) : update.mutate(false))}
+            />
           </div>
-          <Switch
-            id="deviceDiscovery"
-            checked={settings?.enabled ?? false}
-            disabled={!settings || !canWrite || update.isPending}
-            title={canWrite ? undefined : noPermissionsMessage}
-            onCheckedChange={(enabled) => settings && update.mutate({ ...settings, enabled })}
-          />
-        </div>
+        )}
         {update.isError && (
           <p role="alert" className="text-sm text-destructive">
             {getErrorMessage(update.error)}
@@ -148,6 +168,32 @@ export default function DeviceDiscoverySettings() {
       </div>
 
       {settings && <FailedDevices attemptLimit={settings.attempt_limit} />}
+
+      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Enable device discovery?</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2">
+                <p>
+                  {settings?.tag_filter_name && settings.tag_filter_value
+                    ? `Sealman registers the IoT Edge devices of the IoT Hub that have the twin tag ${settings.tag_filter_name} = ${settings.tag_filter_value}.`
+                    : "Sealman registers all IoT Edge devices of the IoT Hub that it does not have yet."}
+                </p>
+                <p>
+                  If Smart EMS already has a device with the same serial number, that device gets the platform template,
+                  is enabled, and its configuration is installed again.
+                </p>
+                <p>Disabling device discovery later does not remove the registered devices.</p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => update.mutate(true)}>Enable</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

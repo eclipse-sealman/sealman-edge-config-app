@@ -53,20 +53,36 @@ describe("device discovery settings", () => {
     vi.restoreAllMocks();
   });
 
-  it("saves the switch at once with all other settings unchanged", async () => {
+  it("enables discovery only after the confirmation, with all other settings unchanged", async () => {
     renderPage();
     const toggle = await screen.findByRole("switch", { name: "Device discovery" });
     await waitFor(() => expect(toggle).toBeEnabled());
     await userEvent.click(toggle);
+    expect(edgeConfigApiInstance.put).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Enable" }));
     await waitFor(() =>
       expect(edgeConfigApiInstance.put).toHaveBeenCalledWith("/platform/device-discovery", { ...settings, enabled: true }),
+    );
+  });
+
+  it("disables discovery at once", async () => {
+    vi.mocked(edgeConfigApiInstance.get).mockImplementation(async (url) => ({
+      data: url === "/platform/device-discovery" ? { ...settings, enabled: true } : responses[url],
+    }));
+    renderPage();
+    const toggle = await screen.findByRole("switch", { name: "Device discovery" });
+    await waitFor(() => expect(toggle).toBeEnabled());
+    await userEvent.click(toggle);
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(edgeConfigApiInstance.put).toHaveBeenCalledWith("/platform/device-discovery", { ...settings, enabled: false }),
     );
   });
 
   it("retries one failed device", async () => {
     renderPage();
     const row = (await screen.findByRole("cell", { name: "1002" })).closest("tr")!;
-    await userEvent.click(within(row).getByRole("button", { name: "Retry" }));
+    await userEvent.click(within(row).getByRole("button", { name: "Retry 1002" }));
     expect(vi.mocked(edgeConfigApiInstance.post).mock.calls).toEqual([
       ["/platform/device-discovery/failed-devices/1002/retry"],
     ]);

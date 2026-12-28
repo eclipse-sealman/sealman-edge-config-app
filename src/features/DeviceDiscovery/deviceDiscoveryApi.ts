@@ -33,11 +33,13 @@ export function useDeviceDiscoverySettings() {
   });
 }
 
-/** The PUT replaces all fields, so callers always pass the complete settings object. */
-export function useUpdateDeviceDiscoverySettings() {
+/** The PUT replaces all fields, so the current settings are read first and only `enabled` is changed. */
+export function useSetDeviceDiscoveryEnabled() {
   return useMutation({
-    mutationFn: async (settings: DeviceDiscoverySettings) =>
-      (await edgeConfigApiInstance.put<DeviceDiscoverySettings>(SETTINGS_URL, settings)).data,
+    mutationFn: async (enabled: boolean) => {
+      const { data } = await edgeConfigApiInstance.get<DeviceDiscoverySettings>(SETTINGS_URL);
+      return (await edgeConfigApiInstance.put<DeviceDiscoverySettings>(SETTINGS_URL, { ...data, enabled })).data;
+    },
     onSuccess: (settings) => queryClient.setQueryData(DEVICE_DISCOVERY_QUERY_KEY, settings),
   });
 }
