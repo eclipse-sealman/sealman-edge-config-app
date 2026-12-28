@@ -26,6 +26,7 @@ import DevicesSettings from "./pages/settings/DevicesSettings";
 import PresetTemplateVariablesSettings from "./pages/settings/PresetTemplateVariablesSettings";
 import AzureIotEdgeSettings from "./pages/settings/AzureIotEdgeSettings";
 import SemsComplianceSettings from "./pages/settings/SemsComplianceSettings";
+import DeviceDiscoverySettings from "./pages/settings/DeviceDiscoverySettings";
 import { DeviceTemplateVariablesSection, SEALMAN_EMS_VARIABLES, VPN_CONTAINER_CLIENT_VARIABLES } from "./pages/settings/TemplatesSettings";
 import { ContainerRegistriesSection, StaticComposeDeploymentsSection } from "./pages/settings/SemsRegistriesAndCompose";
 import DeploymentsLayout from "./pages/deployments/DeploymentsLayout";
@@ -179,6 +180,7 @@ export default function App() {
                 path="azure-iot-edge"
                 element={<AzureIotEdgeSettings />}
               />
+              <Route path="device-discovery" element={<DeviceDiscoverySettings />} />
               <Route
                 path="sealman-ems"
                 element={

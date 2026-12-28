@@ -9,6 +9,7 @@ import { PendingChangesProvider, ReapplyConfigButton, SaveChangesButton } from "
 
 const TABS = [
   { title: "Azure IoT Edge", path: "azure-iot-edge" },
+  { title: "Device discovery", path: "device-discovery", nested: true },
   { title: "SEMS", path: "sealman-ems" },
   { title: "SEMS Compliance", path: "sems-compliance", nested: true },
 ];
