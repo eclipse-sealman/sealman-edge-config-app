@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import TypeFormDialog, { TypeRecord } from "../TypeFormDialog";
 import type { FieldDefinition } from "../FieldsEditor";
@@ -41,15 +41,51 @@ describe("TypeFormDialog roles", () => {
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   });
 
-  it("explains when a removed device field is inherited from the default type", async () => {
+  it("keeps inherited fields and explains why their removal is disabled", async () => {
     const onSubmit = vi.fn();
     render(<TypeFormDialog isOpen onClose={() => {}} onSubmit={onSubmit} singularLabel="Device Type"
       initial={{ type_id: "custom", label: "Custom", description: null, fields: { geoLocation: stringField("Geo Location") } }}
       inheritedFieldKeys={["geoLocation"]} />);
+    const remove = screen.getByRole("button", { name: "Remove field" });
+    expect(remove).toHaveAttribute("aria-disabled", "true");
+    act(() => remove.focus());
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Inherited from Default");
+    await userEvent.click(remove);
+    expect(screen.getByDisplayValue("geoLocation")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(onSubmit).toHaveBeenCalledOnce();
+  });
+
+  it("confirms removing a Default field before saving", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<TypeFormDialog isOpen onClose={() => {}} onSubmit={onSubmit} singularLabel="Device Type"
+      initial={{ type_id: "default", label: "Default", description: null, fields: { city: stringField("City") } }}
+      confirmDefaultFieldRemoval />);
     await userEvent.click(screen.getByRole("button", { name: "Remove field" }));
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    let confirmation = screen.getByRole("alertdialog");
+    expect(confirmation).toHaveTextContent("City");
+    expect(confirmation).toHaveTextContent("affects all device types");
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByText(/comes from the default device type/)).toBeInTheDocument();
+    await userEvent.click(within(confirmation).getByRole("button", { name: "Cancel" }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    confirmation = screen.getByRole("alertdialog");
+    await userEvent.click(within(confirmation).getByRole("button", { name: "Remove and save" }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ fields: { city: null } }));
+  });
+
+  it("also confirms renaming a Default field", async () => {
+    const onSubmit = vi.fn();
+    render(<TypeFormDialog isOpen onClose={() => {}} onSubmit={onSubmit} singularLabel="Device Type"
+      initial={{ type_id: "default", label: "Default", description: null, fields: { city: stringField("City") } }}
+      confirmDefaultFieldRemoval />);
+    const key = screen.getByDisplayValue("city");
+    await userEvent.clear(key);
+    await userEvent.type(key, "town");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("City");
+    expect(onSubmit).not.toHaveBeenCalled();
   });
   it("pre-fills ip and name with their roles on create", () => {
     renderEndpointCreate();

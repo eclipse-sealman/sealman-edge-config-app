@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import type { RoleOption } from "./typeRoles";
 import FieldInfoTooltip from "./FieldInfoTooltip";
 import { fieldDefinitionWrite } from "./listFields";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 export type FieldDefinition = components["schemas"]["FieldDefinition"];
 export type FieldDefinitionPatch = components["schemas"]["FieldDefinitionUpdate"];
@@ -230,6 +231,7 @@ interface FieldsEditorProps {
   reservedKeys?: string[];
   /** Reports invalid nested field rows to the containing type form. */
   onNestedErrorsChange?: (fieldRowId: string, error: string | null) => void;
+  inheritedFieldKeys?: string[];
 }
 
 function orderedItemFields(definition: FieldDefinition): Record<string, FieldDefinition> {
@@ -297,7 +299,7 @@ function ListItemFieldsEditor({
  * add/remove/edit rows, and for each row render exactly the controls that
  * make sense for its current type/ui (options, default value, etc).
  */
-export default function FieldsEditor({ rows, onChange, duplicateKeys, showListVisibility, roleOptions, supportsListFields, supportsFileFields = true, reservedKeys = [], onNestedErrorsChange }: FieldsEditorProps) {
+export default function FieldsEditor({ rows, onChange, duplicateKeys, showListVisibility, roleOptions, supportsListFields, supportsFileFields = true, reservedKeys = [], onNestedErrorsChange, inheritedFieldKeys = [] }: FieldsEditorProps) {
   // Which rows currently show their validation-constraint inputs (Pattern/Min length/Minimum/
   // etc.) and the "Test this field" sandbox - hidden by default so the common case (no
   // constraints needed) stays uncluttered.
@@ -427,6 +429,20 @@ export default function FieldsEditor({ rows, onChange, duplicateKeys, showListVi
         const isDuplicate = duplicateKeys?.has(trimmedKey.toLowerCase()) && trimmedKey !== "";
         const isReserved = reservedKeys.includes(trimmedKey);
         const showValidation = expandedValidation.has(row.id);
+        const isInherited = inheritedFieldKeys.includes(row.originalKey ?? trimmedKey);
+        const removeButton = (
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            onClick={() => { if (!isInherited) removeRow(row.id); }}
+            aria-disabled={isInherited || undefined}
+            className={isInherited ? "h-8 w-8 cursor-not-allowed text-muted-foreground opacity-50" : "h-8 w-8 text-destructive hover:text-destructive"}
+            aria-label="Remove field"
+          >
+            <TrashIcon />
+          </Button>
+        );
 
         return (
           <div key={row.id} className="border rounded-md p-3 space-y-3 bg-background hover:bg-muted/20 transition-colors">
@@ -501,16 +517,16 @@ export default function FieldsEditor({ rows, onChange, duplicateKeys, showListVi
                 {/* Invisible label matches the height of the sibling Field labels, so the button
                     lines up with the inputs exactly instead of relying on flex/grid guesswork. */}
                 <Field label=" ">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    onClick={() => removeRow(row.id)}
-                    className="h-8 w-8 text-destructive hover:text-destructive"
-                    aria-label="Remove field"
-                  >
-                    <TrashIcon />
-                  </Button>
+                  {isInherited ? (
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>{removeButton}</TooltipTrigger>
+                        <TooltipContent side="top" className="max-w-72">
+                          Inherited from Default. Remove it from the Default device type to remove it from all device types.
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  ) : removeButton}
                 </Field>
               </div>
             </div>

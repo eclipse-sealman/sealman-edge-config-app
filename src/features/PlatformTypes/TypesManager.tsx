@@ -271,6 +271,7 @@ export default function TypesManager({
         supportsListVisibility={supportsListVisibility}
         supportsListFields={supportsListFields}
         inheritedFieldKeys={protectedTypeId && dialogState.editing?.type_id !== protectedTypeId ? Object.keys(defaultFields ?? {}) : []}
+        confirmDefaultFieldRemoval={Boolean(protectedTypeId && dialogState.editing?.type_id === protectedTypeId)}
       />
 
       <SimpleDialog

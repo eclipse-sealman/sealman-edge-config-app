@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { validateFieldValue } from "./FieldValueInput";
 import FieldsEditor, {
   Field,
@@ -70,6 +71,7 @@ interface TypeFormDialogProps {
   /** Enables list-of-objects fields, supported only by endpoint types. */
   supportsListFields?: boolean;
   inheritedFieldKeys?: string[];
+  confirmDefaultFieldRemoval?: boolean;
 }
 
 function definitionError(key: string, definition: FieldDefinition): string | null {
@@ -121,6 +123,7 @@ function TypeFormDialogContent({
   supportsListVisibility,
   supportsListFields,
   inheritedFieldKeys = [],
+  confirmDefaultFieldRemoval = false,
 }: TypeFormDialogProps) {
   const isEdit = Boolean(initial);
 
@@ -136,10 +139,21 @@ function TypeFormDialogContent({
   });
   const [nestedErrors, setNestedErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
+  const [pendingRemoval, setPendingRemoval] = useState<{ result: TypeFormResult; labels: string[] } | null>(null);
 
   if (!isOpen) return null;
 
   const duplicateKeys = findDuplicateKeys(rows);
+
+  const submit = async (result: TypeFormResult) => {
+    if (!canSave || isPending) return;
+    try {
+      await onSubmit(result);
+      setError(null);
+    } catch {
+      setError(`Failed to save ${singularLabel.toLowerCase()}`);
+    }
+  };
 
   const handleSave = async () => {
     const trimmedLabel = label.trim();
@@ -224,18 +238,19 @@ function TypeFormDialogContent({
       return;
     }
 
-    try {
-      await onSubmit({
-        label: trimmedLabel,
-        description: description.trim() || null,
-        fields,
-        browser_kind: browserKind || null,
-        mapping: roleOptions ? buildMappingPayload(rows) : null,
-      });
-      setError(null);
-    } catch {
-      setError(`Failed to save ${singularLabel.toLowerCase()}`);
+    const result: TypeFormResult = {
+      label: trimmedLabel,
+      description: description.trim() || null,
+      fields,
+      browser_kind: browserKind || null,
+      mapping: roleOptions ? buildMappingPayload(rows) : null,
+    };
+    const removedKeys = originalKeys.filter((key) => fields[key] === null);
+    if (confirmDefaultFieldRemoval && removedKeys.length > 0) {
+      setPendingRemoval({ result, labels: removedKeys.map((key) => initial?.fields[key]?.label || key) });
+      return;
     }
+    await submit(result);
   };
 
   return (
@@ -309,6 +324,7 @@ function TypeFormDialogContent({
               showListVisibility={supportsListVisibility}
               roleOptions={roleOptions}
               supportsListFields={supportsListFields}
+              inheritedFieldKeys={inheritedFieldKeys}
               onNestedErrorsChange={(id, nestedError) => setNestedErrors((previous) => {
                 const next = { ...previous };
                 if (nestedError) next[id] = nestedError;
@@ -334,6 +350,24 @@ function TypeFormDialogContent({
           </Button>
         </div>
       </DialogContent>
+      <AlertDialog open={pendingRemoval !== null} onOpenChange={(open) => { if (!open) setPendingRemoval(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove Default device fields?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Removing {pendingRemoval?.labels.join(", ")} from the Default device type affects all device types. This change will be saved now.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction disabled={!canSave || isPending} onClick={() => {
+              if (pendingRemoval) void submit(pendingRemoval.result);
+            }}>
+              Remove and save
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }
