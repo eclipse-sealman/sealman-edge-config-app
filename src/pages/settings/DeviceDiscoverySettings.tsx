@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { ErrorState, InlineAlert, LoadingState } from "@/components/ui/page-state";
@@ -16,8 +15,6 @@ import {
 import { formatDate } from "@/features/ModuleConfigTemplates/utils";
 import { usePlatformFunctions } from "@/features/PlatformFunctions/platformFunctionsApi";
 import { getErrorMessage } from "@/lib/errors";
-import { cn } from "@/lib/utils";
-import { CHANGED_BLOCK, usePendingChanges } from "./pendingChanges";
 
 function FailedDeviceRow({ device, attemptLimit }: { device: FailedDiscoveredDevice; attemptLimit: number }) {
   // One mutation per row, so the pending state and the error belong to this device only.
@@ -103,23 +100,7 @@ export default function DeviceDiscoverySettings() {
   const functions = usePlatformFunctions().data;
   const update = useUpdateDeviceDiscoverySettings();
   const { hasPermission: canWrite, noPermissionsMessage } = usePermissions({ permissionKey: PERMISSION_KEYS.PLATFORM_CONFIG_WRITE });
-  // Unsaved switch position.
-  const [draft, setDraft] = useState<boolean | null>(null);
-
   const settings = settingsQuery.data;
-  const saved = settings?.enabled ?? false;
-  const checked = draft ?? saved;
-  const changed = checked !== saved;
-
-  usePendingChanges("device-discovery", {
-    label: "Device discovery",
-    dirty: changed,
-    save: async () => {
-      if (!settings) return;
-      await update.mutateAsync({ ...settings, enabled: checked });
-      setDraft(null);
-    },
-  });
 
   if (settingsQuery.isError && !settings) {
     return <ErrorState message={getErrorMessage(settingsQuery.error)} onRetry={() => void settingsQuery.refetch()} />;
@@ -140,23 +121,30 @@ export default function DeviceDiscoverySettings() {
         </InlineAlert>
       )}
 
-      <div className={cn("flex items-center justify-between gap-6 rounded-lg border bg-background px-6 py-4 shadow-xs", changed && CHANGED_BLOCK)}>
-        <div className="space-y-1">
-          <Label htmlFor="deviceDiscovery" className="cursor-pointer">
-            Device discovery
-          </Label>
-          <p className="text-sm text-muted-foreground">
-            When enabled, new IoT Edge devices of the IoT Hub are registered automatically. A device keeps its hub
-            identity and its deployment. Fields with no matching twin tag stay empty.
-          </p>
+      <div className="space-y-1">
+        <div className="flex items-center justify-between gap-6 rounded-lg border bg-background px-6 py-4 shadow-xs">
+          <div className="space-y-1">
+            <Label htmlFor="deviceDiscovery" className="cursor-pointer">
+              Device discovery
+            </Label>
+            <p className="text-sm text-muted-foreground">
+              When enabled, new IoT Edge devices of the IoT Hub are registered automatically. A device keeps its hub
+              identity and its deployment. Fields with no matching twin tag stay empty. The change applies at once.
+            </p>
+          </div>
+          <Switch
+            id="deviceDiscovery"
+            checked={settings?.enabled ?? false}
+            disabled={!settings || !canWrite || update.isPending}
+            title={canWrite ? undefined : noPermissionsMessage}
+            onCheckedChange={(enabled) => settings && update.mutate({ ...settings, enabled })}
+          />
         </div>
-        <Switch
-          id="deviceDiscovery"
-          checked={checked}
-          disabled={!settings || !canWrite || update.isPending}
-          title={canWrite ? undefined : noPermissionsMessage}
-          onCheckedChange={setDraft}
-        />
+        {update.isError && (
+          <p role="alert" className="text-sm text-destructive">
+            {getErrorMessage(update.error)}
+          </p>
+        )}
       </div>
 
       {settings && <FailedDevices attemptLimit={settings.attempt_limit} />}

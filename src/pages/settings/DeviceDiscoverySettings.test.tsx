@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { edgeConfigApiInstance } from "@/api/edgeConfig/edgeConfigApi";
 import { queryClient } from "@/config/queryConfig";
 import DeviceDiscoverySettings from "./DeviceDiscoverySettings";
-import { PendingChangesProvider, SaveChangesButton } from "./PendingChangesProvider";
 
 vi.mock("@/features/authorization/permissions/use-permissions", () => ({
   usePermissions: () => ({ hasPermission: true, isLoading: false }),
@@ -38,10 +37,7 @@ const responses: Record<string, unknown> = {
 const renderPage = () =>
   render(
     <QueryClientProvider client={queryClient}>
-      <PendingChangesProvider>
-        <SaveChangesButton />
-        <DeviceDiscoverySettings />
-      </PendingChangesProvider>
+      <DeviceDiscoverySettings />
     </QueryClientProvider>,
   );
 
@@ -49,7 +45,7 @@ describe("device discovery settings", () => {
   beforeEach(() => {
     vi.spyOn(edgeConfigApiInstance, "get").mockImplementation(async (url) => ({ data: responses[url] }));
     vi.spyOn(edgeConfigApiInstance, "put").mockImplementation(async (_url, body) => ({ data: body }));
-    vi.spyOn(edgeConfigApiInstance, "post").mockResolvedValue({ data: { valid: true, message: "" } });
+    vi.spyOn(edgeConfigApiInstance, "post").mockResolvedValue({ data: { status: "queued" } });
   });
 
   afterEach(() => {
@@ -57,13 +53,11 @@ describe("device discovery settings", () => {
     vi.restoreAllMocks();
   });
 
-  it("saves the switch with all other settings unchanged", async () => {
+  it("saves the switch at once with all other settings unchanged", async () => {
     renderPage();
     const toggle = await screen.findByRole("switch", { name: "Device discovery" });
     await waitFor(() => expect(toggle).toBeEnabled());
     await userEvent.click(toggle);
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Yes, save changes" }));
     await waitFor(() =>
       expect(edgeConfigApiInstance.put).toHaveBeenCalledWith("/platform/device-discovery", { ...settings, enabled: true }),
     );
