@@ -116,7 +116,7 @@ function SectionShell({
         {children}
         {error && dirty && <p className="text-sm text-destructive">{error}</p>}
         <div className="flex items-center justify-between">
-          <Button variant="outline" size="sm" onClick={onAdd} disabled={!canAdd || saving}>
+          <Button size="sm" onClick={onAdd} disabled={!canAdd || saving}>
             <PlusIcon className="size-4" />
             {addLabel}
           </Button>

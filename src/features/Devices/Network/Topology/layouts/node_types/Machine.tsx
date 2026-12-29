@@ -150,11 +150,9 @@ export default function MachineNode({ data }: MachineNodeProps) {
             </Button>
           </div>
         ) : (
-          <div className="p-2 flex items-center space-x-2 hover:bg-muted hover:cursor-pointer" onClick={() => setIsAddingEndpoint(isEditing && true) 
-          /*This will only allow adding endpoints when in edit mode*/}>
-            <PlusIcon className="w-5 h-5 text-gray-500" />
-            <p>Add Endpoint</p>
-          </div>
+          <Button type="button" className="w-full justify-start" onClick={() => setIsAddingEndpoint(true)}>
+            <PlusIcon /> Add Endpoint
+          </Button>
         ))
       }
       <Handle style={isEditing?handleStyle:handleStyleHidden} type="source" position={Position.Left} id="ls" />

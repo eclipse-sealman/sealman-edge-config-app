@@ -11,6 +11,7 @@ describe("InlineCustomFieldAdder", () => {
 
   it("shows the add button before revealing custom field inputs", () => {
     render(<InlineCustomFieldAdder existingKeys={[]} onAdd={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Add custom field" })).toHaveClass("bg-primary", "text-primary-foreground");
 
     expect(screen.getByRole("button", { name: "Add custom field" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Field name")).not.toBeInTheDocument();

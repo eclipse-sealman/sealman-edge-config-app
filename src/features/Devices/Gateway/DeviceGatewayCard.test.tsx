@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import DeviceGatewayCard from "./DeviceGatewayCard";
 
@@ -75,6 +75,15 @@ describe("gateway metadata editing", () => {
     expect(screen.queryByText("Other type")).not.toBeInTheDocument();
     expect(screen.getByDisplayValue("Saved name")).toBeEnabled();
     expect(screen.getByDisplayValue("Saved serial")).toBeEnabled();
+  });
+
+  it("shows custom fields separately from type-defined device fields", () => {
+    const custom = screen.getByRole("region", { name: "Custom device fields" });
+    expect(within(custom).getByDisplayValue("Custom note")).toBeInTheDocument();
+    expect(within(custom).queryByDisplayValue("Saved serial")).not.toBeInTheDocument();
+    expect(within(custom).getByRole("button", { name: "Remove note" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(within(screen.getByRole("region", { name: "Custom device fields" })).getByText("Custom note")).toBeInTheDocument();
   });
 
   it("saves metadata without submitting a device type change", async () => {

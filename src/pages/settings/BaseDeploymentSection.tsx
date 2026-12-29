@@ -190,7 +190,7 @@ function ModuleEditor({
             </Button>
           </div>
         ))}
-        <Button variant="outline" size="sm" disabled={disabled} onClick={() => onChange({ env: [...module.env, { key: "", value: "" }] })}>
+        <Button size="sm" disabled={disabled} onClick={() => onChange({ env: [...module.env, { key: "", value: "" }] })}>
           <PlusIcon className="size-4" />
           Add variable
         </Button>
@@ -268,7 +268,7 @@ function EdgeHubEnvEditor({
           </Button>
         </div>
       ))}
-      <Button variant="outline" size="sm" disabled={disabled} onClick={() => onChange([...env, { key: "", value: "" }])}>
+      <Button size="sm" disabled={disabled} onClick={() => onChange([...env, { key: "", value: "" }])}>
         <PlusIcon className="size-4" />
         Add variable
       </Button>
@@ -421,7 +421,7 @@ export default function BaseDeploymentSection() {
 
         <div className="flex items-center justify-between">
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={disabled} onClick={addModule}>
+            <Button size="sm" disabled={disabled} onClick={addModule}>
               <PlusIcon className="size-4" />
               Add module
             </Button>

@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { usePermissions } from "@/features/authorization/permissions/use-permissions";
 import EndpointActions from "../EndpointActions";
+import AssetsViewToggle from "../AssetsViewToggle";
 
 vi.mock("@/features/authorization/permissions/use-permissions", () => ({
   usePermissions: vi.fn(),
@@ -10,6 +11,12 @@ vi.mock("@/features/authorization/permissions/use-permissions", () => ({
 describe("EndpointActions", () => {
   beforeEach(() => {
     vi.mocked(usePermissions).mockReset();
+  });
+
+  it("uses the same font styles for the Assets view selector", () => {
+    render(<AssetsViewToggle value="list" onChange={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "List" })).toHaveClass("text-sm", "font-medium", "text-primary");
+    expect(screen.getByRole("button", { name: "Canvas" })).toHaveClass("text-sm", "font-medium", "text-foreground");
   });
 
   it("disables Add Endpoint without device-scoped endpoint write permission", () => {

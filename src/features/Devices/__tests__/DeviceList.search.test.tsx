@@ -233,7 +233,7 @@ describe("device list with search filters", () => {
     await user.click(table.getByText("1230"));
     expect(table.getByText("City:")).toBeInTheDocument();
 
-    await user.click(table.getByRole("button", { name: /Jump to Device data page of device 1230/ }));
+    await user.click(table.getByRole("button", { name: /Jump to Devices page of device 1230/ }));
     expect(screen.getByTestId("location")).toHaveTextContent("/devices/1230/assets?highlightDevice=1");
   });
 

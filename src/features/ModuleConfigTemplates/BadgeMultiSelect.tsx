@@ -55,7 +55,7 @@ export default function BadgeMultiSelect({
       {!disabled && (
         <Popover modal open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
-            <Button type="button" variant="ghost" size="sm" className="ml-auto h-6 gap-1 px-2 text-xs" aria-label={addLabel}>
+            <Button type="button" size="sm" className="ml-auto h-6 gap-1 px-2 text-xs" aria-label={addLabel}>
               <Plus className="h-3 w-3" aria-hidden="true" /> Add
             </Button>
           </PopoverTrigger>

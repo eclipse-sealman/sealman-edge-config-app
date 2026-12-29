@@ -7,6 +7,7 @@ import { getErrorMessage, isForbidden } from "@/lib/errors";
 import { useAuth } from "@/auth";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import { horizontalTabTextClassName } from "@/lib/utils";
 import {
   ConfigStatusBadge,
   ConfigSyncBadge,
@@ -78,8 +79,8 @@ function ModuleListContent({ deviceId, identity }: { deviceId?: string; identity
         Modules
       </Heading>
       <div role="tablist" aria-label="Application deployment types" className="flex flex-wrap gap-1">
-        <button type="button" role="tab" aria-selected={activeTab === "iotedge"} onClick={() => setActiveTab("iotedge")} className={`rounded-md px-3 py-2 text-sm font-medium ${activeTab === "iotedge" ? "bg-blue-100 text-blue-700" : "text-muted-foreground hover:bg-muted"}`}>IoT Edge</button>
-        <button type="button" role="tab" aria-selected={activeTab === "sems"} onClick={() => setActiveTab("sems")} className={`rounded-md px-3 py-2 text-sm font-medium ${activeTab === "sems" ? "bg-blue-100 text-blue-700" : "text-muted-foreground hover:bg-muted"}`}>SEMS</button>
+        <button type="button" role="tab" aria-selected={activeTab === "iotedge"} onClick={() => setActiveTab("iotedge")} className={`rounded-md px-3 py-2 ${horizontalTabTextClassName(activeTab === "iotedge")} ${activeTab === "iotedge" ? "bg-blue-100" : "hover:bg-muted"}`}>IoT Edge</button>
+        <button type="button" role="tab" aria-selected={activeTab === "sems"} onClick={() => setActiveTab("sems")} className={`rounded-md px-3 py-2 ${horizontalTabTextClassName(activeTab === "sems")} ${activeTab === "sems" ? "bg-blue-100" : "hover:bg-muted"}`}>SEMS</button>
       </div>
       <div className="overflow-hidden rounded-lg border bg-background">
         <Table>

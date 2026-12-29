@@ -36,7 +36,7 @@ export default function InlineCustomFieldAdder({ existingKeys, onAdd }: InlineCu
             Value
             <input className={`${compactInputClass} mt-1`} value={value} onChange={(event) => setValue(event.target.value)} />
           </label>
-          <Button type="button" variant="outline" size="sm" onClick={addField}>
+          <Button type="button" size="sm" onClick={addField}>
             <Plus /> Add Field
           </Button>
           <Button type="button" variant="ghost" size="sm" onClick={() => setIsAdding(false)}>
@@ -46,9 +46,7 @@ export default function InlineCustomFieldAdder({ existingKeys, onAdd }: InlineCu
       ) : (
         <Button
           type="button"
-          variant="outline"
           size="sm"
-          className="border-dashed text-blue-700"
           aria-expanded={false}
           onClick={() => setIsAdding(true)}
         >

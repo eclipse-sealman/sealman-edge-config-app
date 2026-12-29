@@ -57,7 +57,7 @@ export function AddMachine() {
   return (
     <Dialog onOpenChange={handleOpenChange}>
       <DialogTrigger className="flex w-full justify-start items-center gap-2" asChild>
-        <Button variant="ghost"><Plus /> Add Machine</Button>
+        <Button><Plus /> Add Machine</Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>

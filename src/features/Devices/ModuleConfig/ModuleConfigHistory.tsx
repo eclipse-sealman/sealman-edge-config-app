@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { InlineAlert, LoadingState } from "@/components/ui/page-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getErrorMessage } from "@/lib/errors";
-import { cn } from "@/lib/utils";
+import { cn, horizontalTabTextClassName } from "@/lib/utils";
 import { withPermissionRequiredTooltip } from "@/features/authorization/permissions/withPermissionRequiredTooltip";
 import { PERMISSION_KEYS } from "@/features/authorization/permissions/permission-keys";
 import { useReapplyRevision, useRevision, useRevisions, type Revision } from "@/features/ModuleConfigTemplates/api";
@@ -109,10 +109,10 @@ function Segmented<T extends string>({ label, value, onChange, options }: {
   options: { id: T; label: string }[];
 }) {
   return (
-    <div role="tablist" aria-label={label} className="flex w-fit gap-1 rounded-md bg-muted p-0.5 text-xs">
+    <div role="tablist" aria-label={label} className="flex w-fit gap-1 rounded-md bg-muted p-0.5">
       {options.map((o) => (
         <button key={o.id} type="button" role="tab" aria-selected={value === o.id} onClick={() => onChange(o.id)}
-                className={cn("rounded px-2.5 py-1", value === o.id ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+                className={cn("rounded px-2.5 py-1", horizontalTabTextClassName(value === o.id), value === o.id ? "bg-background shadow-sm" : "hover:text-primary")}>
           {o.label}
         </button>
       ))}

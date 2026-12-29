@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ComputerDesktopIcon, WifiIcon } from "@heroicons/react/24/outline";
-import { cn } from "@/lib/utils";
+import { cn, horizontalTabTextClassName } from "@/lib/utils";
 import type { LanInterfaceName } from "@/api/edgeConfig/deviceConfigState";
 import DeviceIpSetup from "./DeviceIpSetup";
 import { Cellular } from "./DeviceCellularConfig";
@@ -48,10 +48,11 @@ export default function NetworkInterfaceTabs() {
             aria-controls={`network-panel-${id}`}
             onClick={() => setActive(id)}
             className={cn(
-              "-mb-px flex items-center gap-2 border-b-2 px-4 py-2 text-sm font-medium transition-colors",
+              "-mb-px flex items-center gap-2 border-b-2 px-4 py-2 transition-colors",
+              horizontalTabTextClassName(current === id),
               current === id
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground",
+                ? "border-primary"
+                : "border-transparent hover:text-primary",
             )}
           >
             <Icon className="h-5 w-5" />

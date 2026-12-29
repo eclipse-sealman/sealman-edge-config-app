@@ -47,6 +47,7 @@ describe("Add port input", () => {
 
     const subject = getByPlaceholderText("Add port(s) (e.g., 80 or 80,443,...)")
     await user.type(subject, "1883")
+    expect(getByRole("button", { name: "Add" })).toHaveClass("bg-primary", "text-primary-foreground")
     await user.click(getByRole("button", { name: "Add" }))
 
     expect(useScanDefinitionStore.getState().ports).toMatchObject([21, 22, 80, 443, 4840, 5900, 8080, 1883])

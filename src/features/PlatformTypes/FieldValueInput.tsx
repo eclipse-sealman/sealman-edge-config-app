@@ -276,7 +276,6 @@ function ListFieldValueInput({
       ))}
       <Button
         type="button"
-        variant="outline"
         size="sm"
         disabled={disabled || fields.length === 0}
         onClick={() => onChange([...items, newListRow(definition)])}

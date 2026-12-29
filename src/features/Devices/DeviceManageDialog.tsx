@@ -211,7 +211,10 @@ export default function DeviceManageDialog({
                       <FieldValueInput
                         definition={field}
                         value={fieldValues[key] ?? null}
-                        onChange={(value) => setFieldValues((p) => ({ ...p, [key]: value }))}
+                        onChange={(value) => {
+                          if (isGeolocationKey(key) && typeof value === "string" && /[^0-9+.,\- ]/.test(value)) return;
+                          setFieldValues((p) => ({ ...p, [key]: value }));
+                        }}
                         placeholder={isGeolocationKey(key) ? "Latitude, longitude" : field.label}
                       />
                     </div>

@@ -9,7 +9,7 @@ import { formatDeviceMetadata } from "../geolocation";
 
 const KIND_LABEL: Record<DeviceSearchMatch["kind"], string> = {
   device_id: "Device ID",
-  metadata: "Device data",
+  metadata: "Devices",
   endpoint: "Endpoint",
   service: "Service",
 };

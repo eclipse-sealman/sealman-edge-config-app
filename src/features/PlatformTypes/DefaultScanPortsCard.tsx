@@ -73,7 +73,7 @@ export default function DefaultScanPortsCard({ canEdit = true }: { canEdit?: boo
           placeholder="e.g. 502"
           className={`${inputClass} h-9 max-w-40 disabled:cursor-not-allowed disabled:opacity-50`}
         />
-        <Button type="button" variant="outline" onClick={addPort} disabled={!canEdit || isAdding} className="shrink-0" aria-label="Add port">
+        <Button type="button" onClick={addPort} disabled={!canEdit || isAdding} className="shrink-0" aria-label="Add port">
           <Plus />
         </Button>
       </div>

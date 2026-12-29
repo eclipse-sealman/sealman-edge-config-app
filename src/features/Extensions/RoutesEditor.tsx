@@ -44,7 +44,7 @@ function QueryParamsEditor({ params, onChange }: { params: QueryParamDraft[]; on
           </Button>
         </div>
       ))}
-      <Button type="button" variant="outline" size="sm" onClick={() => onChange([...params, emptyQueryParam()])}>
+      <Button type="button" size="sm" onClick={() => onChange([...params, emptyQueryParam()])}>
         <Plus className="h-3.5 w-3.5 mr-1" /> Add query param
       </Button>
     </div>
@@ -334,7 +334,7 @@ export function RoutesEditor({ routes, upstreams: allUpstreams, actions, catalog
           </CollapsibleCard>
         );
       })}
-      <Button type="button" variant="outline" size="sm" onClick={add}>
+      <Button type="button" size="sm" onClick={add}>
         <Plus className="h-3.5 w-3.5 mr-1" /> Add route
       </Button>
     </div>

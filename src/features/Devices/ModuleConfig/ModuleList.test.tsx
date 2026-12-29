@@ -124,6 +124,8 @@ describe("Applications config-status denials", () => {
     render(tree());
     await flush();
     expect(screen.getByText("Edge app")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "IoT Edge" })).toHaveClass("text-sm", "font-medium", "text-primary");
+    expect(screen.getByRole("tab", { name: "SEMS" })).toHaveClass("text-sm", "font-medium", "text-foreground");
     expect(screen.queryByText("Compose app")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Edit Edge app" }));
     expect(mocks.navigate).toHaveBeenCalledOnce();

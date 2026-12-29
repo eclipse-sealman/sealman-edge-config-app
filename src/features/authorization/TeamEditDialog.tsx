@@ -205,7 +205,6 @@ export function TeamEditDialog({ team, open, onOpenChange }: TeamEditDialogProps
               <Label>Roles</Label>
               <Button
                 type="button"
-                variant="outline"
                 size="sm"
                 onClick={() => setIsCreateRoleOpen(true)}
               >
@@ -474,7 +473,6 @@ export function TeamEditDialog({ team, open, onOpenChange }: TeamEditDialogProps
               })()}
               <Button
                 type="button"
-                variant="outline"
                 size="sm"
                 onClick={() => setIsCreateScopeOpen(true)}
               >

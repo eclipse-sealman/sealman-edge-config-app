@@ -24,7 +24,7 @@ export function RuleConfigSection({ title, description, onAdd, isEmpty, emptyMes
           <h2 className="text-lg font-semibold leading-none tracking-tight">{title}</h2>
           <p className="text-sm text-muted-foreground">{description}</p>
         </div>
-        <Button type="button" variant="outline" size="sm" onClick={onAdd}>
+        <Button type="button" size="sm" onClick={onAdd}>
           <PlusIcon />
           Add a rule
         </Button>

@@ -229,7 +229,7 @@ export default function ScanNetworkDialog({
                 }}
                 placeholder="e.g. 502"
               />
-              <Button type="button" variant="outline" onClick={addPort} className="shrink-0">
+              <Button type="button" onClick={addPort} className="shrink-0" aria-label="Add port">
                 <Plus />
               </Button>
             </div>
@@ -262,7 +262,7 @@ export default function ScanNetworkDialog({
                 }}
                 placeholder="e.g. 10.0.0.5"
               />
-              <Button type="button" variant="outline" onClick={addIp} className="shrink-0">
+              <Button type="button" onClick={addIp} className="shrink-0" aria-label="Add endpoint address">
                 <Plus />
               </Button>
             </div>

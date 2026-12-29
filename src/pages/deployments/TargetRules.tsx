@@ -248,7 +248,7 @@ export default function TargetRules() {
                   <h3 className="font-medium">Conditions</h3>
                   <p className="text-xs text-muted-foreground">Choose only values currently present in your fleet. Endpoint conditions match when any endpoint on a device has a selected value.</p>
                 </div>
-                <Button type="button" size="sm" variant="outline" onClick={() => setConditions((current) => [...current, { key: Object.keys(allValues)[0] ?? "", values: [], operator: "AND" }])}>
+                <Button type="button" size="sm" onClick={() => setConditions((current) => [...current, { key: Object.keys(allValues)[0] ?? "", values: [], operator: "AND" }])}>
                   <Plus className="mr-2 h-4 w-4" />Add condition
                 </Button>
               </div>

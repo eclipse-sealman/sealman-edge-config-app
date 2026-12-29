@@ -1,4 +1,5 @@
 import { NavLink, Navigate, Route, Routes, useParams } from "react-router-dom";
+import { horizontalTabTextClassName } from "@/lib/utils";
 import VpnPage from "./VpnPage";
 import SettingsPlaceholder from "@/pages/settings/SettingsPlaceholder";
 import { usePermissions } from "@/features/authorization/permissions/use-permissions";
@@ -36,8 +37,8 @@ export default function RemoteAccess() {
               key={tab.path}
               to={`${base}/${tab.path}`}
               className={({ isActive }) =>
-                `shrink-0 whitespace-nowrap rounded-md px-3 py-2 transition-colors ${
-                  isActive ? "bg-muted text-foreground shadow-sm" : "hover:bg-muted/60 hover:text-foreground"
+                `shrink-0 whitespace-nowrap rounded-md px-3 py-2 transition-colors ${horizontalTabTextClassName(isActive)} ${
+                  isActive ? "bg-muted shadow-sm" : "hover:bg-muted/60 hover:text-primary"
                 }`
               }
             >
