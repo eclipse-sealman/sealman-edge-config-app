@@ -73,7 +73,11 @@ export default function AddFilterPopover({ hasFilters }: { hasFilters: boolean }
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50"
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring ${
+            hasFilters
+              ? "bg-primary text-primary-foreground hover:bg-primary/90"
+              : "border border-dashed border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
+          }`}
         >
           <FunnelIcon className="h-3.5 w-3.5" />
           {hasFilters ? "Add Filter" : "Apply Filters"}

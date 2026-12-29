@@ -217,7 +217,7 @@ export function ListEntries({ deviceId, fileScope, list, cards, onChange, active
         );
       })}
       {!blocked && (
-        <Button variant="outline" size="sm" onClick={add}>+ Add {singular}</Button>
+        <Button size="sm" onClick={add}>+ Add {singular}</Button>
       )}
     </section>
   );

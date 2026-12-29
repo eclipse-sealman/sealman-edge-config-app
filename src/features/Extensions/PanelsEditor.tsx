@@ -118,7 +118,7 @@ function ChipInput({
             }
           }}
         />
-        <Button type="button" variant="outline" size="sm" onClick={commit} disabled={!text.trim()}>
+        <Button type="button" size="sm" onClick={commit} disabled={!text.trim()}>
           Add value
         </Button>
       </div>
@@ -358,7 +358,6 @@ export function PanelsEditor({
               })}
               <Button
                 type="button"
-                variant="outline"
                 size="sm"
                 onClick={() => patch(c.id, { conditions: [...c.conditions, emptyUiCondition()] })}
               >
@@ -368,7 +367,7 @@ export function PanelsEditor({
           </CollapsibleCard>
         );
       })}
-      <Button id="ui-add-panel" type="button" variant="outline" size="sm" onClick={add} disabled={!hasUiUpstream}>
+      <Button id="ui-add-panel" type="button" size="sm" onClick={add} disabled={!hasUiUpstream}>
         <Plus className="h-3.5 w-3.5 mr-1" /> Add panel
       </Button>
 

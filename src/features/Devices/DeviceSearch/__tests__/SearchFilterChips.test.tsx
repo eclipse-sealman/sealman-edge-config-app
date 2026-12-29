@@ -53,6 +53,12 @@ describe("Add Filter", () => {
   it("lists what can be filtered on", async () => {
     const user = userEvent.setup();
     render(<SearchFilterChips />);
+    expect(screen.getByRole("button", { name: "Apply Filters" })).toHaveClass(
+      "border-dashed",
+      "border-slate-300",
+      "bg-white",
+      "text-slate-600",
+    );
     await user.click(screen.getByRole("button", { name: "Apply Filters" }));
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
       "Devices",

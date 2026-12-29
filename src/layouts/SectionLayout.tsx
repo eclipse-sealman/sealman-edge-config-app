@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
+import { horizontalTabTextClassName } from "@/lib/utils";
 
 export interface SectionTab {
   label: string;
@@ -23,8 +24,8 @@ export default function SectionLayout({tabs }: {tabs: SectionTab[] }) {
             key={tab.path}
             to={tab.path}
             className={({ isActive }) =>
-              `group flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                isActive ? "bg-blue-100 text-blue-700" : "text-gray-700 hover:bg-gray-100"
+              `group flex items-center gap-2 rounded-md px-3 py-2 transition-colors ${horizontalTabTextClassName(isActive)} ${
+                isActive ? "bg-blue-100" : "hover:bg-gray-100"
               }`
             }
           >

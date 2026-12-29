@@ -75,6 +75,7 @@ describe("ModuleConfigHistory", () => {
     renderHistory();
     await screen.findByRole("region", { name: "Revision 2" });
     fireEvent.click(screen.getByRole("tab", { name: "Changes to previous" }));
+    expect(screen.getByRole("tab", { name: "Changes to previous" })).toHaveClass("text-sm", "font-medium", "text-primary");
     const diff = await screen.findByRole("table", { name: "Differences" });
     expect(diff).toHaveTextContent('"interval": 30');
     expect(diff).toHaveTextContent('"interval": 5');

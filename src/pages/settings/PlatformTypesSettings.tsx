@@ -19,11 +19,15 @@ import { usePostServiceType } from "@/generated/edge-administration/hooks/servic
 import { useUpdateServiceType } from "@/generated/edge-administration/hooks/service_types/useUpdateServiceType";
 import { useDeleteServiceType } from "@/generated/edge-administration/hooks/service_types/useDeleteServiceType";
 import { listRegisteredBrowsers } from "@/lib/browserRegistry";
+import { horizontalTabTextClassName } from "@/lib/utils";
 import {
+  DEVICE_TYPE_PROTECTED_FIELD_KEYS,
   ENDPOINT_ROLE_OPTIONS,
+  ENDPOINT_TYPE_PROTECTED_FIELD_KEYS,
   ENDPOINT_TYPE_DEFAULT_FIELDS,
   ENDPOINT_TYPE_DEFAULT_MAPPING,
   SERVICE_ROLE_OPTIONS,
+  SERVICE_TYPE_PROTECTED_FIELD_KEYS,
   SERVICE_TYPE_DEFAULT_FIELDS,
   SERVICE_TYPE_DEFAULT_MAPPING,
 } from "@/features/PlatformTypes/typeRoles";
@@ -63,9 +67,9 @@ export default function PlatformTypesSettings() {
   return (
     <div className="space-y-5 pb-4">
       <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-background p-3" role="tablist" aria-label="Asset modelling sections">
-        <button type="button" role="tab" aria-selected={activeTab === "device"} onClick={() => setActiveTab("device")} className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${activeTab === "device" ? "bg-blue-100 text-blue-700" : "text-muted-foreground hover:bg-muted"}`}>Device Types</button>
-        <button type="button" role="tab" aria-selected={activeTab === "endpoint"} onClick={() => setActiveTab("endpoint")} className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${activeTab === "endpoint" ? "bg-blue-100 text-blue-700" : "text-muted-foreground hover:bg-muted"}`}>Endpoint Types</button>
-        <button type="button" role="tab" aria-selected={activeTab === "service"} onClick={() => setActiveTab("service")} className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${activeTab === "service" ? "bg-blue-100 text-blue-700" : "text-muted-foreground hover:bg-muted"}`}>Service Types</button>
+        <button type="button" role="tab" aria-selected={activeTab === "device"} onClick={() => setActiveTab("device")} className={`rounded-md px-3 py-2 transition-colors ${horizontalTabTextClassName(activeTab === "device")} ${activeTab === "device" ? "bg-blue-100" : "hover:bg-muted"}`}>Device Types</button>
+        <button type="button" role="tab" aria-selected={activeTab === "endpoint"} onClick={() => setActiveTab("endpoint")} className={`rounded-md px-3 py-2 transition-colors ${horizontalTabTextClassName(activeTab === "endpoint")} ${activeTab === "endpoint" ? "bg-blue-100" : "hover:bg-muted"}`}>Endpoint Types</button>
+        <button type="button" role="tab" aria-selected={activeTab === "service"} onClick={() => setActiveTab("service")} className={`rounded-md px-3 py-2 transition-colors ${horizontalTabTextClassName(activeTab === "service")} ${activeTab === "service" ? "bg-blue-100" : "hover:bg-muted"}`}>Service Types</button>
       </div>
 
       <div className="flex flex-col gap-6">
@@ -78,6 +82,7 @@ export default function PlatformTypesSettings() {
           isLoading={deviceTypesQuery.isLoading}
           canEdit={canEdit}
           defaultFields={defaultDeviceTypeFields}
+          protectedFieldKeys={DEVICE_TYPE_PROTECTED_FIELD_KEYS}
           supportsListVisibility
           protectedTypeId="default"
           onCreate={async (body) => {
@@ -106,6 +111,7 @@ export default function PlatformTypesSettings() {
           canEdit={canEdit}
           defaultFields={ENDPOINT_TYPE_DEFAULT_FIELDS}
           defaultMapping={ENDPOINT_TYPE_DEFAULT_MAPPING}
+          protectedFieldKeys={ENDPOINT_TYPE_PROTECTED_FIELD_KEYS}
           roleOptions={ENDPOINT_ROLE_OPTIONS}
           supportsListVisibility
           supportsListFields
@@ -138,6 +144,7 @@ export default function PlatformTypesSettings() {
           browserKindOptions={[...listRegisteredBrowsers(), { value: "ftp", label: "WebFTP (extension)" }]}
           defaultFields={SERVICE_TYPE_DEFAULT_FIELDS}
           defaultMapping={SERVICE_TYPE_DEFAULT_MAPPING}
+          protectedFieldKeys={SERVICE_TYPE_PROTECTED_FIELD_KEYS}
           roleOptions={SERVICE_ROLE_OPTIONS}
           cascadeDelete={{ instancesLabel: "service" }}
           onCreate={async (body) => {

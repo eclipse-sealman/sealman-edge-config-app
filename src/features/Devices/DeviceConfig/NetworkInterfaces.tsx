@@ -1,5 +1,6 @@
 ﻿import { NavLink, Outlet, useParams } from "react-router-dom";
 import { useDeviceConfigState } from "./state/context";
+import { horizontalTabTextClassName } from "@/lib/utils";
 
 const TABS = [
   { label: "LAN", path: "lan", needsCellular: false },
@@ -22,8 +23,8 @@ export default function NetworkInterfaces() {
               key={tab.path}
               to={`${base}/${tab.path}`}
               className={({ isActive }) =>
-                `rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                  isActive ? "bg-blue-100 text-blue-700" : "text-gray-700 hover:bg-gray-100"
+                `rounded-md px-3 py-2 transition-colors ${horizontalTabTextClassName(isActive)} ${
+                  isActive ? "bg-blue-100" : "hover:bg-gray-100"
                 }`
               }
             >

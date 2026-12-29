@@ -78,13 +78,13 @@ describe("DeviceSearchBar", () => {
     renderBar();
     await userEvent.click(screen.getByRole("button", { name: "Select search filters" }));
     await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Services" }));
-    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Device data" }));
+    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Devices" }));
     expect(useDeviceStore.getState().searchFilters).toEqual(["metadata", "service"]);
     expect(screen.getByTestId("search-chip-metadata")).toBeTruthy();
     expect(screen.getByTestId("search-chip-service")).toBeTruthy();
 
     fireEvent.keyDown(document.body, { key: "Escape" });
-    await userEvent.click(screen.getByRole("button", { name: "Remove Device data filter" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove Devices filter" }));
     expect(useDeviceStore.getState().searchFilters).toEqual(["service"]);
     expect(screen.queryByTestId("search-chip-metadata")).toBeNull();
   });

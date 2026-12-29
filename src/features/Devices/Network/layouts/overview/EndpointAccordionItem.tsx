@@ -11,6 +11,7 @@ import { BrowseTarget, portNeedsAssignment, useEndpointDisplay } from "./endpoin
 import { endpointListKey, lastObservedAt, portListKey } from "./overviewMerge";
 import { useShowConnectionState } from "./connectionStateContext";
 import { validateFields } from "@/features/PlatformTypes/FieldValueInput";
+import { horizontalTabTextClassName } from "@/lib/utils";
 import InlineMetadataField from "./InlineMetadataField";
 import { withoutFileFields } from "@/features/PlatformTypes/fileField";
 import InlineCustomFieldAdder from "./InlineCustomFieldAdder";
@@ -87,11 +88,12 @@ export default function EndpointAccordionItem({ endpoint, deviceId, onCreated, o
   const storedIp = ipFieldKey ? endpoint.endpoint_data?.[ipFieldKey]?.value : undefined;
   const ipEditable = ipField?.changeable !== false || storedIp === null || storedIp === undefined || storedIp === "";
   const servicePortData = servicePortKey ? activePort?.service_data?.[servicePortKey] : undefined;
+  const isEditingActiveService = Boolean(activePort?.service_id && editingServiceId === activePort.service_id);
   const serviceCustomFields = Object.entries(activePort?.service_data ?? {}).filter(([key]) => !(key in serviceFields));
   const endpointDraftCustomFields = editingEndpoint
     ? Object.entries(endpointValues).filter(([key]) => !(key in endpointFields) && !(key in (endpoint.endpoint_data ?? {})))
     : [];
-  const serviceDraftCustomFields = editingServiceId === activePort?.service_id
+  const serviceDraftCustomFields = isEditingActiveService
     ? Object.entries(serviceValues).filter(([key]) => !(key in serviceFields) && !(key in (activePort?.service_data ?? {})))
     : [];
   const endpointData = endpoint.endpoint_data ?? {};
@@ -108,6 +110,8 @@ export default function EndpointAccordionItem({ endpoint, deviceId, onCreated, o
       .filter(([key]) => key !== ipFieldKey && !(key in endpointData))
       .map(([key, field]) => [key, { value: null, field }] as const),
   ];
+  const endpointTypeFacts = endpointFacts.filter(([key]) => key in endpointFields);
+  const endpointCustomFacts = endpointFacts.filter(([key]) => !(key in endpointFields));
   const subtitleParts = display.subtitle.split(" · ").filter((part) => part && part !== endpoint.type_label);
   const hasFallbackTitle = display.title === endpoint.type_label || display.title === `${endpoint.type_label} · ${endpoint.ip}`;
   const endpointSubtitle = hasFallbackTitle ? subtitleParts.filter((part) => part !== endpoint.ip) : subtitleParts;
@@ -371,7 +375,7 @@ export default function EndpointAccordionItem({ endpoint, deviceId, onCreated, o
               </div>
             )}
           </div>
-          {(detailsOpen || editingEndpoint) && (
+          {(detailsOpen || editingEndpoint) && (<>
             <dl className={`grid gap-x-6 gap-y-3 border-t border-slate-100 ${editingEndpoint ? "pt-3" : "py-3"} sm:grid-cols-2 lg:grid-cols-4`}>
               <div className="min-w-0">
                 <dt className="text-[11px] text-muted-foreground">Endpoint type</dt>
@@ -398,7 +402,7 @@ export default function EndpointAccordionItem({ endpoint, deviceId, onCreated, o
                   <dd className="mt-1 min-h-8 break-all pt-1 font-mono text-xs">{endpoint.ip ?? "-"}</dd>
                 </div>
               )}
-              {endpointFacts.map(([key, resolved]) => (
+              {endpointTypeFacts.map(([key, resolved]) => (
                 <InlineMetadataField
                   key={key}
                   label={resolved.field?.label ?? key}
@@ -422,24 +426,41 @@ export default function EndpointAccordionItem({ endpoint, deviceId, onCreated, o
                       : undefined
                   }
                   onChange={(value) => setEndpointValue(key, value)}
-                  onDelete={editingEndpoint && !(key in endpointFields) ? () => deleteEndpointValue(key) : undefined}
-                />
-              ))}
-              {endpointDraftCustomFields.map(([key, value]) => (
-                <InlineMetadataField
-                  key={key}
-                  label={key}
-                  value={value}
-                  editing
-                  onChange={(next) => setEndpointValue(key, next)}
-                  onDelete={() => deleteEndpointValue(key)}
                 />
               ))}
             </dl>
-          )}
-          {editingEndpoint && (
-            <InlineCustomFieldAdder existingKeys={Object.keys(endpointValues)} onAdd={setEndpointValue} />
-          )}
+            {(editingEndpoint || endpointCustomFacts.length > 0) && (
+              <section aria-label="Custom endpoint fields" className="mt-4 border-t border-slate-100 pt-3">
+                <h3 className="text-sm font-semibold">Custom fields</h3>
+                {(endpointCustomFacts.length > 0 || endpointDraftCustomFields.length > 0) && (
+                  <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+                    {endpointCustomFacts.map(([key, resolved]) => (
+                      <InlineMetadataField
+                        key={key}
+                        label={resolved.field?.label ?? key}
+                        value={editingEndpoint ? endpointValues[key] : resolved.value}
+                        definition={resolved.field}
+                        editing={editingEndpoint}
+                        fieldKey={key}
+                        fileOwner={endpoint.endpoint_id ? { kind: "endpoint", id: endpoint.endpoint_id } : undefined}
+                        renderListRowEnd={endpoint.endpoint_id ? (row) => (
+                          <EndpointListRowOutlet deviceId={deviceId} endpointId={endpoint.endpoint_id!}
+                            endpointTypeId={endpoint.type_id ?? ""} fieldKey={key} row={row} onDataChanged={onCreated} />
+                        ) : undefined}
+                        onChange={(value) => setEndpointValue(key, value)}
+                        onDelete={editingEndpoint ? () => deleteEndpointValue(key) : undefined}
+                      />
+                    ))}
+                    {endpointDraftCustomFields.map(([key, value]) => (
+                      <InlineMetadataField key={key} label={key} value={value} editing
+                        onChange={(next) => setEndpointValue(key, next)} onDelete={() => deleteEndpointValue(key)} />
+                    ))}
+                  </dl>
+                )}
+                {editingEndpoint && <InlineCustomFieldAdder existingKeys={Object.keys(endpointValues)} onAdd={setEndpointValue} />}
+              </section>
+            )}
+          </>)}
         </section>
 
         <div className="flex flex-wrap items-end justify-between gap-3 pt-3">
@@ -473,7 +494,7 @@ export default function EndpointAccordionItem({ endpoint, deviceId, onCreated, o
                     type="button"
                     role="tab"
                     aria-selected={selected}
-                    className={`-mb-px flex shrink-0 items-center gap-2 rounded-t-md border border-b-0 border-t-2 px-3.5 py-2 text-xs transition-colors ${selected ? "border-slate-200 border-t-[#5b96ee] bg-white font-semibold text-slate-900" : "border-transparent border-t-transparent bg-transparent text-muted-foreground hover:text-slate-900"}`}
+                    className={`-mb-px flex shrink-0 items-center gap-2 rounded-t-md border border-b-0 border-t-2 px-3.5 py-2 transition-colors ${horizontalTabTextClassName(selected)} ${selected ? "border-slate-200 border-t-[#5b96ee] bg-white" : "border-transparent border-t-transparent bg-transparent hover:text-primary"}`}
                     onClick={() => {
                       cancelServiceEdit();
                       setActivePortKey(key);
@@ -481,8 +502,8 @@ export default function EndpointAccordionItem({ endpoint, deviceId, onCreated, o
                   >
                     {showState && <span className={`h-2 w-2 rounded-full ${port.status === "online" ? "bg-green-600" : port.status === "offline" ? "bg-red-500" : "bg-slate-400"}`} />}
                     {port.type_label ?? "Unidentified"}
-                    <span className="font-mono text-[11px] text-slate-500">{port.port ?? "-"}</span>
-                    {showState && lastObservedAt(port) && <span className="text-[10px] text-muted-foreground">Last scan</span>}
+                    <span>{port.port ?? "-"}</span>
+                    {showState && lastObservedAt(port) && <span>Last scan</span>}
                   </button>
                 );
               })}
@@ -583,30 +604,31 @@ export default function EndpointAccordionItem({ endpoint, deviceId, onCreated, o
                         />
                       );
                     })}
-                  {serviceCustomFields.map(([key, resolved]) => (
-                    <InlineMetadataField
-                      key={key}
-                      label={resolved.field?.label ?? key}
-                      value={editingServiceId === activePort.service_id ? serviceValues[key] : resolved.value}
-                      definition={resolved.field}
-                      editing={editingServiceId === activePort.service_id}
-                      onChange={(value) => setServiceValue(key, value)}
-                      onDelete={editingServiceId === activePort.service_id ? () => deleteServiceValue(key) : undefined}
-                    />
-                  ))}
-                  {serviceDraftCustomFields.map(([key, value]) => (
-                    <InlineMetadataField
-                      key={key}
-                      label={key}
-                      value={value}
-                      editing
-                      onChange={(next) => setServiceValue(key, next)}
-                      onDelete={() => deleteServiceValue(key)}
-                    />
-                  ))}
                 </dl>
-                {activePort.service_id && editingServiceId === activePort.service_id && (
-                  <InlineCustomFieldAdder existingKeys={Object.keys(serviceValues)} onAdd={setServiceValue} />
+                {(isEditingActiveService || serviceCustomFields.length > 0) && (
+                  <section aria-label="Custom service fields" className="mt-4 border-t border-slate-100 pt-3">
+                    <h3 className="text-sm font-semibold">Custom fields</h3>
+                    {(serviceCustomFields.length > 0 || serviceDraftCustomFields.length > 0) && (
+                      <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+                        {serviceCustomFields.map(([key, resolved]) => (
+                          <InlineMetadataField
+                            key={key}
+                            label={resolved.field?.label ?? key}
+                            value={isEditingActiveService ? serviceValues[key] : resolved.value}
+                            definition={resolved.field}
+                            editing={isEditingActiveService}
+                            onChange={(value) => setServiceValue(key, value)}
+                            onDelete={isEditingActiveService ? () => deleteServiceValue(key) : undefined}
+                          />
+                        ))}
+                        {serviceDraftCustomFields.map(([key, value]) => (
+                          <InlineMetadataField key={key} label={key} value={value} editing
+                            onChange={(next) => setServiceValue(key, next)} onDelete={() => deleteServiceValue(key)} />
+                        ))}
+                      </dl>
+                    )}
+                    {isEditingActiveService && <InlineCustomFieldAdder existingKeys={Object.keys(serviceValues)} onAdd={setServiceValue} />}
+                  </section>
                 )}
               </div>
             )}

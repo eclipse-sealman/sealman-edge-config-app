@@ -134,11 +134,13 @@ export default function DeviceGatewayCard({ deviceId, highlighted = false, onHig
         ...Object.entries(fields)
           .map(([key, definition]) => ({ key, label: definition.label, value: merged[key] ?? null, definition, fixed: false }))
           .sort((a, b) => a.label.localeCompare(b.label)),
-        ...Object.entries(merged)
-          .filter(([key]) => !(key in fields))
-          .map(([key, value]) => ({ key, label: metadata.deviceMetadata[key]?.field?.label ?? key, value, definition: metadata.deviceMetadata[key]?.field, fixed: false }))
-          .sort((a, b) => a.label.localeCompare(b.label)),
       ]
+    : [];
+  const customRows = metadata
+    ? Object.entries(merged)
+      .filter(([key]) => !(key in fields))
+      .map(([key, value]) => ({ key, label: metadata.deviceMetadata[key]?.field?.label ?? key, value, definition: metadata.deviceMetadata[key]?.field }))
+      .sort((a, b) => a.label.localeCompare(b.label))
     : [];
 
   return (
@@ -213,11 +215,32 @@ export default function DeviceGatewayCard({ deviceId, highlighted = false, onHig
                   fieldKey={row.key}
                   fileOwner={{ kind: "device", id: deviceId }}
                   onChange={(value) => setValue(row.key, value)}
-                  onDelete={!row.fixed && !(row.key in fields) ? () => removeCustomField(row.key) : undefined}
                 />
               ))}
             </dl>
-            {editing && <div className="mt-4"><InlineCustomFieldAdder existingKeys={Object.keys(merged)} onAdd={setValue} /></div>}
+            {(editing || customRows.length > 0) && (
+              <section aria-label="Custom device fields" className="mt-4 border-t border-slate-100 pt-3">
+                <h3 className="text-sm font-semibold">Custom fields</h3>
+                {customRows.length > 0 && (
+                  <dl className="mt-3 grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+                    {customRows.map((row) => (
+                      <InlineMetadataField
+                        key={row.key}
+                        label={row.label}
+                        value={row.value}
+                        definition={row.definition}
+                        editing={editing}
+                        fieldKey={row.key}
+                        fileOwner={{ kind: "device", id: deviceId }}
+                        onChange={(value) => setValue(row.key, value)}
+                        onDelete={() => removeCustomField(row.key)}
+                      />
+                    ))}
+                  </dl>
+                )}
+                {editing && <InlineCustomFieldAdder existingKeys={Object.keys(merged)} onAdd={setValue} />}
+              </section>
+            )}
           </div>
         )}
       </div>

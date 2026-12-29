@@ -21,6 +21,8 @@ describe("section navigation", () => {
       );
       expect(screen.getByRole("link", { name: "Global Device Settings" })).toHaveAttribute("aria-current", "page");
       expect(screen.getByRole("link", { name: "UI-Styling" })).not.toHaveAttribute("aria-current");
+      expect(screen.getByRole("link", { name: "Global Device Settings" })).toHaveClass("text-sm", "font-medium", "text-primary");
+      expect(screen.getByRole("link", { name: "UI-Styling" })).toHaveClass("text-sm", "font-medium", "text-foreground");
     },
   );
 });

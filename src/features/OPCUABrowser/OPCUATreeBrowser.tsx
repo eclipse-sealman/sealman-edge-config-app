@@ -486,7 +486,7 @@ export const OpcUaTreeBrowser: React.FC<{ moduleName: string, endpoint: string }
                 {isNumeric(readResult) && (
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant={isWatched(selectedNode.nodeId) ? "outline" : "default"}
                     onClick={toggleWatch}
                     disabled={!isWatched(selectedNode.nodeId) && watched.length >= MAX_WATCHED}
                     title={!isWatched(selectedNode.nodeId) && watched.length >= MAX_WATCHED ? `Max ${MAX_WATCHED} items` : undefined}

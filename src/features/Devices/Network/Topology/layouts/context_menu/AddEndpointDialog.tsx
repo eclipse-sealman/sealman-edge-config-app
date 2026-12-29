@@ -65,7 +65,7 @@ export function AddIsolatedEndpoint() {
   return (
     <Dialog onOpenChange={handleOpenChange}>
       <DialogTrigger className="flex w-full justify-start items-center gap-2" asChild>
-        <Button variant="ghost"><Plus />Add Isolated Endpoint</Button>
+        <Button><Plus />Add Isolated Endpoint</Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>

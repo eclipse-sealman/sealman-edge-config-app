@@ -62,14 +62,8 @@ export default function AddPortInput() {
       />
       <Button
         type="button"
-        variant="outline"
         onClick={addPortsFromValue}
         disabled={inputValue.trim().length === 0}
-        className={
-          inputValue.trim().length > 0
-            ? "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700 hover:text-white"
-            : undefined
-        }
       >
         Add
       </Button>

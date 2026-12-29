@@ -5,7 +5,7 @@ import type {
 
 export const DEVICE_SEARCH_FILTERS: { key: DeviceSearchFilter; label: string }[] = [
   { key: "device_id", label: "Device ID" },
-  { key: "metadata", label: "Device data" },
+  { key: "metadata", label: "Devices" },
   { key: "endpoint", label: "Endpoints" },
   { key: "service", label: "Services" },
 ];

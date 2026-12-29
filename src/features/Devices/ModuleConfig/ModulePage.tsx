@@ -3,6 +3,7 @@ import { Link, NavLink, Route, Routes, useNavigate, useParams } from "react-rout
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import { ErrorState, InlineAlert, LoadingState } from "@/components/ui/page-state";
 import { getErrorMessage, isForbidden } from "@/lib/errors";
+import { horizontalTabTextClassName } from "@/lib/utils";
 import { useAuth } from "@/auth";
 import ExtensionOutlet from "@/features/Extensions/outlets/ExtensionOutlet";
 import RoutedExtensionPanel from "@/features/Extensions/outlets/RoutedExtensionPanel";
@@ -182,7 +183,7 @@ function ModuleTabs({ deviceId, module, context, onDataChanged }: {
             to={tab.to ? `${base}/${tab.to}` : base}
             end={tab.end}
             className={({ isActive }) =>
-              `rounded-md px-4 py-1.5 text-center transition-colors focus:outline-hidden ${isActive ? "bg-background text-foreground shadow-sm" : "hover:text-foreground"}`
+              `rounded-md px-4 py-1.5 text-center transition-colors focus:outline-hidden ${horizontalTabTextClassName(isActive)} ${isActive ? "bg-background shadow-sm" : "hover:text-primary"}`
             }
           >
             {tab.label}

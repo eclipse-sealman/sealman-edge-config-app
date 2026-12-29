@@ -5,6 +5,12 @@ import TypesManager from "../TypesManager";
 import { ENDPOINT_ROLE_OPTIONS, ENDPOINT_TYPE_DEFAULT_FIELDS, ENDPOINT_TYPE_DEFAULT_MAPPING } from "../typeRoles";
 
 describe("TypesManager mapping", () => {
+  it.each(["Device Type", "Endpoint Type", "Service Type"])("uses the primary Add style for %s", (singularLabel) => {
+    render(<TypesManager title={`${singularLabel}s`} singularLabel={singularLabel} types={[]} isLoading={false}
+      onCreate={vi.fn()} onUpdate={vi.fn()} onDelete={vi.fn()} />);
+    expect(screen.getByRole("button", { name: `Add ${singularLabel.toLowerCase()}` }))
+      .toHaveClass("bg-primary", "text-primary-foreground");
+  });
   it("disables inherited field removal but permits removing custom fields", async () => {
     const defaultField = { type: "string", label: "City", required: false, changeable: true, show_in_list: true } as const;
     const customField = { ...defaultField, label: "Serial" };

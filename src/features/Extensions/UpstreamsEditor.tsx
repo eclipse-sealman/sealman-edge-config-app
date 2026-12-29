@@ -193,7 +193,7 @@ export function UpstreamsEditor({ upstreams, onChange, extensionName, catalogAct
           )}
         </div>
       ))}
-      <Button type="button" variant="outline" size="sm" onClick={add}>
+      <Button type="button" size="sm" onClick={add}>
         <Plus className="h-3.5 w-3.5 mr-1" /> Add upstream
       </Button>
     </div>

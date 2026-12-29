@@ -232,6 +232,7 @@ interface FieldsEditorProps {
   /** Reports invalid nested field rows to the containing type form. */
   onNestedErrorsChange?: (fieldRowId: string, error: string | null) => void;
   inheritedFieldKeys?: string[];
+  protectedFieldKeys?: string[];
 }
 
 function orderedItemFields(definition: FieldDefinition): Record<string, FieldDefinition> {
@@ -299,7 +300,7 @@ function ListItemFieldsEditor({
  * add/remove/edit rows, and for each row render exactly the controls that
  * make sense for its current type/ui (options, default value, etc).
  */
-export default function FieldsEditor({ rows, onChange, duplicateKeys, showListVisibility, roleOptions, supportsListFields, supportsFileFields = true, reservedKeys = [], onNestedErrorsChange, inheritedFieldKeys = [] }: FieldsEditorProps) {
+export default function FieldsEditor({ rows, onChange, duplicateKeys, showListVisibility, roleOptions, supportsListFields, supportsFileFields = true, reservedKeys = [], onNestedErrorsChange, inheritedFieldKeys = [], protectedFieldKeys = [] }: FieldsEditorProps) {
   // Which rows currently show their validation-constraint inputs (Pattern/Min length/Minimum/
   // etc.) and the "Test this field" sandbox - hidden by default so the common case (no
   // constraints needed) stays uncluttered.
@@ -430,6 +431,7 @@ export default function FieldsEditor({ rows, onChange, duplicateKeys, showListVi
         const isReserved = reservedKeys.includes(trimmedKey);
         const showValidation = expandedValidation.has(row.id);
         const isInherited = inheritedFieldKeys.includes(row.originalKey ?? trimmedKey);
+        const isProtected = row.originalKey !== null && protectedFieldKeys.includes(row.originalKey);
         const removeButton = (
           <Button
             type="button"
@@ -453,6 +455,7 @@ export default function FieldsEditor({ rows, onChange, duplicateKeys, showListVi
                     type="text"
                     placeholder="field_key"
                     value={row.key}
+                    readOnly={isProtected}
                     onChange={(e) => updateRow(row.id, { key: e.target.value })}
                     className={`${compactInputClass} font-mono ${isDuplicate ? "border-destructive focus:border-destructive" : ""}`}
                   />
@@ -516,18 +519,20 @@ export default function FieldsEditor({ rows, onChange, duplicateKeys, showListVi
               <div className="col-span-1 flex justify-end">
                 {/* Invisible label matches the height of the sibling Field labels, so the button
                     lines up with the inputs exactly instead of relying on flex/grid guesswork. */}
-                <Field label=" ">
-                  {isInherited ? (
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>{removeButton}</TooltipTrigger>
-                        <TooltipContent side="top" className="max-w-72">
-                          Inherited from Default. Remove it from the Default device type to remove it from all device types.
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  ) : removeButton}
-                </Field>
+                {!isProtected && (
+                  <Field label=" ">
+                    {isInherited ? (
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>{removeButton}</TooltipTrigger>
+                          <TooltipContent side="top" className="max-w-72">
+                            Inherited from Default. Remove it from the Default device type to remove it from all device types.
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    ) : removeButton}
+                  </Field>
+                )}
               </div>
             </div>
 
@@ -781,7 +786,7 @@ export default function FieldsEditor({ rows, onChange, duplicateKeys, showListVi
         );
       })}
 
-      <Button type="button" variant="outline" onClick={addRow}>
+      <Button type="button" onClick={addRow}>
         <PlusIcon />
         Add field
       </Button>

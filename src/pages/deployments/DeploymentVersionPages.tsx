@@ -126,7 +126,7 @@ function KeyValueEditor({
           <Button type="button" variant="ghost" size="icon" aria-label="Remove row" onClick={() => change(rows.filter((_, i) => i !== index))}><Trash2 className="h-4 w-4" /></Button>
         </div>
       ))}
-      <Button type="button" variant="outline" size="sm" onClick={() => setRows((current) => [...current, ["", ""]])}><Plus className="mr-1 h-4 w-4" />Add row</Button>
+      <Button type="button" size="sm" onClick={() => setRows((current) => [...current, ["", ""]])}><Plus className="mr-1 h-4 w-4" />Add row</Button>
     </div>
   );
 }
@@ -770,14 +770,14 @@ export function DeploymentVersionEditorForm({
       <div className="grid gap-5 xl:grid-cols-2">
         <div className="space-y-5">
           {isEdge ? <>
-            <Section title={`Modules (${edgeDefinition.modules.length})`} description="Configure module images, environment, Docker options, desired properties, and runtime policies." action={<Button variant="outline" size="sm" onClick={addModule}><Plus className="mr-2 h-4 w-4" />Add module</Button>}>
+            <Section title={`Modules (${edgeDefinition.modules.length})`} description="Configure module images, environment, Docker options, desired properties, and runtime policies." action={<Button size="sm" onClick={addModule}><Plus className="mr-2 h-4 w-4" />Add module</Button>}>
               {edgeDefinition.modules.length ? <div className="space-y-3">{edgeDefinition.modules.map((module, index) => <ModuleEditor key={index} module={module} index={index} onChange={(updated) => setEdgeDefinition((current) => ({ ...current, modules: current.modules.map((item, i) => i === index ? updated : item) }))} onRemove={() => removeModule(index)} onValidityChange={validityChanged} />)}</div> : <p className="rounded-lg border border-dashed py-6 text-center text-sm text-muted-foreground">No modules added yet.</p>}
             </Section>
             <Section title="IoT Edge routes" description="Enter one route per line using name=FROM … INTO … syntax.">
               <Label htmlFor="edge-routes" className="sr-only">Routes</Label>
               <Textarea id="edge-routes" rows={5} className="font-mono text-xs" value={routesText} onChange={(event) => setRouteText(event.target.value)} placeholder={"toCloud=FROM /messages/modules/telegraf/* INTO $upstream"} />
             </Section>
-          </> : <Section title={`Services (${composeDefinition.services.length})`} description="Configure Compose service images, environment, ports, volumes, networks, and dependencies." action={<Button variant="outline" size="sm" onClick={addService}><Plus className="mr-2 h-4 w-4" />Add service</Button>}>
+          </> : <Section title={`Services (${composeDefinition.services.length})`} description="Configure Compose service images, environment, ports, volumes, networks, and dependencies." action={<Button size="sm" onClick={addService}><Plus className="mr-2 h-4 w-4" />Add service</Button>}>
             {composeDefinition.services.length ? <div className="space-y-3">{composeDefinition.services.map((service, index) => <ComposeServiceEditor key={index} service={service} index={index} onChange={(updated) => setComposeDefinition((current) => ({ ...current, services: current.services.map((item, i) => i === index ? updated : item) }))} onRemove={() => setComposeDefinition((current) => ({ ...current, services: current.services.filter((_, i) => i !== index) }))} />)}</div> : <p className="rounded-lg border border-dashed py-6 text-center text-sm text-muted-foreground">No services added yet.</p>}
           </Section>}
           <Section title={maintenanceDeviceId ? "Save changes" : "Save version"}>

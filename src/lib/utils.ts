@@ -4,3 +4,7 @@ import { twMerge } from "tailwind-merge"
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
+
+export function horizontalTabTextClassName(active: boolean) {
+  return `text-sm font-medium tracking-normal ${active ? "text-primary" : "text-foreground"}`
+}

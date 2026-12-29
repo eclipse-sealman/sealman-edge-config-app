@@ -191,6 +191,8 @@ describe("Device config tabs on server state", () => {
       mount(makeState(), <NetworkInterfaceTabs />);
       for (const name of [/LAN1/, /LAN2/, /LAN3/]) expect(await screen.findByRole("tab", { name })).toBeInTheDocument();
       expect(screen.getByRole("tab", { name: /LAN1/ })).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByRole("tab", { name: /LAN1/ })).toHaveClass("text-sm", "font-medium", "text-primary");
+      expect(screen.getByRole("tab", { name: /LAN2/ })).toHaveClass("text-sm", "font-medium", "text-foreground");
     });
 
     it("has no LAN3 on a device which only has lan1 and lan2 (EG800)", async () => {

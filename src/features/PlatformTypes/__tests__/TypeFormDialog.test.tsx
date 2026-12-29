@@ -4,10 +4,13 @@ import userEvent from "@testing-library/user-event";
 import TypeFormDialog, { TypeRecord } from "../TypeFormDialog";
 import type { FieldDefinition } from "../FieldsEditor";
 import {
+  DEVICE_TYPE_PROTECTED_FIELD_KEYS,
   ENDPOINT_ROLE_OPTIONS,
+  ENDPOINT_TYPE_PROTECTED_FIELD_KEYS,
   ENDPOINT_TYPE_DEFAULT_FIELDS,
   ENDPOINT_TYPE_DEFAULT_MAPPING,
   SERVICE_ROLE_OPTIONS,
+  SERVICE_TYPE_PROTECTED_FIELD_KEYS,
   SERVICE_TYPE_DEFAULT_FIELDS,
   SERVICE_TYPE_DEFAULT_MAPPING,
 } from "../typeRoles";
@@ -73,6 +76,35 @@ describe("TypeFormDialog roles", () => {
     confirmation = screen.getByRole("alertdialog");
     await userEvent.click(within(confirmation).getByRole("button", { name: "Remove and save" }));
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ fields: { city: null } }));
+  });
+
+  it.each([
+    ["Device Type", "city", DEVICE_TYPE_PROTECTED_FIELD_KEYS],
+    ["Endpoint Type", "ip", ENDPOINT_TYPE_PROTECTED_FIELD_KEYS],
+    ["Service Type", "port", SERVICE_TYPE_PROTECTED_FIELD_KEYS],
+  ])("hides removal for protected %s fields but keeps custom fields removable", (singularLabel: string, protectedKey: string, protectedKeys: string[]) => {
+    render(
+      <TypeFormDialog
+        isOpen
+        onClose={() => {}}
+        onSubmit={vi.fn()}
+        singularLabel={singularLabel}
+        initial={{
+          type_id: "type",
+          label: "Type",
+          description: null,
+          fields: { [protectedKey]: stringField(protectedKey), custom: stringField("Custom") },
+        }}
+        protectedFieldKeys={protectedKeys}
+      />,
+    );
+
+    const [protectedKeyInput, customKeyInput] = screen.getAllByPlaceholderText("field_key");
+    expect(protectedKeyInput).toHaveValue(protectedKey);
+    expect(protectedKeyInput).toHaveAttribute("readonly");
+    expect(customKeyInput).toHaveValue("custom");
+    expect(customKeyInput).not.toHaveAttribute("readonly");
+    expect(screen.getAllByRole("button", { name: "Remove field" })).toHaveLength(1);
   });
 
   it("also confirms renaming a Default field", async () => {

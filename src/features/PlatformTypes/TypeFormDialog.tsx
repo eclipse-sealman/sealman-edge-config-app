@@ -71,6 +71,7 @@ interface TypeFormDialogProps {
   /** Enables list-of-objects fields, supported only by endpoint types. */
   supportsListFields?: boolean;
   inheritedFieldKeys?: string[];
+  protectedFieldKeys?: string[];
   confirmDefaultFieldRemoval?: boolean;
 }
 
@@ -123,6 +124,7 @@ function TypeFormDialogContent({
   supportsListVisibility,
   supportsListFields,
   inheritedFieldKeys = [],
+  protectedFieldKeys = [],
   confirmDefaultFieldRemoval = false,
 }: TypeFormDialogProps) {
   const isEdit = Boolean(initial);
@@ -325,6 +327,7 @@ function TypeFormDialogContent({
               roleOptions={roleOptions}
               supportsListFields={supportsListFields}
               inheritedFieldKeys={inheritedFieldKeys}
+              protectedFieldKeys={protectedFieldKeys}
               onNestedErrorsChange={(id, nestedError) => setNestedErrors((previous) => {
                 const next = { ...previous };
                 if (nestedError) next[id] = nestedError;

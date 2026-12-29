@@ -365,7 +365,6 @@ export function ScopeEditDialog({ scope, open, onOpenChange, onCreated }: ScopeE
               <Label>Attributes</Label>
               <Button
                 type="button"
-                variant="outline"
                 size="sm"
                 onClick={() => {
                   setAttributeRows((current) => [...current, createAttributeRow()]);

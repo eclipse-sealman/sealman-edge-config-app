@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Accordion } from "@/components/ui/accordion";
 import type { MappedEndpoint } from "@/generated/edge-administration/hooks/network/usePostNetworkOverview";
@@ -77,6 +77,52 @@ describe("EndpointAccordionItem", () => {
       { type_id: "plc", label: "PLC", description: null, fields: { title: { ...STRING, label: "Asset name" } }, mapping: { title: "name", addr: "ip" } },
       { type_id: "sensor", label: "Sensor", description: null, fields: {}, mapping: {} },
     ];
+  });
+
+  it("shows endpoint custom fields separately from type-defined fields", async () => {
+    const user = userEvent.setup();
+    renderItem({
+      endpoint_id: "e-custom", type_id: "plc", type_label: "PLC", ip: "10.0.0.1", status: "online", source: "configured", ports: [],
+      endpoint_data: { title: { value: "Press 1", field: { ...STRING, label: "Asset name" } }, area: { value: "Line 1" } },
+    });
+    await user.click(screen.getByRole("button", { name: "Edit endpoint details" }));
+    const custom = screen.getByRole("region", { name: "Custom endpoint fields" });
+    expect(within(custom).getByDisplayValue("Line 1")).toBeInTheDocument();
+    expect(within(custom).queryByDisplayValue("Press 1")).not.toBeInTheDocument();
+    expect(within(custom).getByRole("button", { name: "Remove area" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(updateEndpoint).toHaveBeenCalledWith({ endpointId: "e-custom", body: { endpoint_data: { title: "Press 1", area: "Line 1" } } });
+  });
+
+  it("keeps extension actions working on a custom endpoint list field", async () => {
+    const user = userEvent.setup();
+    const equipment = { type: "list", label: "Equipment", required: false, ui: null, changeable: true, show_in_list: true,
+      item_fields: { serial: { ...STRING, label: "Serial" } } } as const;
+    typesRef.current = [{ type_id: "plc", label: "PLC", fields: {}, mapping: {} }];
+    renderItem({ endpoint_id: "e-list-custom", type_id: "plc", type_label: "PLC", ip: "10.0.0.1", status: "online", source: "configured", ports: [],
+      endpoint_data: { equipment: { value: [{ serial: "old" }], field: equipment } } } as unknown as MappedEndpoint);
+    await user.click(screen.getByRole("button", { name: "Edit endpoint details" }));
+    const custom = screen.getByRole("region", { name: "Custom endpoint fields" });
+    await user.click(within(custom).getByRole("button", { name: "slot equipment" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(updateEndpoint).toHaveBeenCalledWith({ endpointId: "e-list-custom", body: { endpoint_data: { equipment: [{ serial: "SN-1" }] } } });
+  });
+
+  it("shows service custom fields separately from type-defined fields", async () => {
+    const user = userEvent.setup();
+    renderItem({
+      endpoint_id: "e-service-custom", type_id: "sensor", type_label: "Sensor", ip: "10.0.0.5", status: "online", source: "configured", endpoint_data: {},
+      ports: [{ port: 4840, status: "online", source: "configured", service_id: "s-service-custom", type_id: "opcua", type_label: "OPC UA",
+        service_data: { path: { value: "/old", field: { ...STRING, label: "Path" } }, namespace: { value: "line/1" } } }],
+    });
+    expect(within(screen.getByRole("region", { name: "Custom service fields" })).getByText("line/1")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Edit service" }));
+    const custom = screen.getByRole("region", { name: "Custom service fields" });
+    expect(within(custom).getByDisplayValue("line/1")).toBeInTheDocument();
+    expect(within(custom).queryByDisplayValue("/old")).not.toBeInTheDocument();
+    expect(within(custom).getByRole("button", { name: "Remove namespace" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(updateService).toHaveBeenCalledWith({ serviceId: "s-service-custom", body: { service_data: { path: "/old", namespace: "line/1" } } });
   });
 
   it("uses the name-role value as title", () => {
@@ -314,6 +360,8 @@ describe("EndpointAccordionItem", () => {
       ],
     });
     expect(screen.getByRole("tab", { name: /First/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: /First/ })).toHaveClass("text-sm", "font-medium", "text-primary");
+    expect(screen.getByRole("tab", { name: /Second/ })).toHaveClass("text-sm", "font-medium", "text-foreground");
     await userEvent.click(screen.getByRole("tab", { name: /Second/ }));
     expect(screen.getByRole("tab", { name: /Second/ })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: /First/ })).toHaveAttribute("aria-selected", "false");

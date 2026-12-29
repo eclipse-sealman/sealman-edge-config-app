@@ -1,11 +1,7 @@
 import { NavLink, Navigate, Route, Routes, useParams } from "react-router-dom";
 import {
-  Cog6ToothIcon,
   InformationCircleIcon,
   PuzzlePieceIcon,
-  ServerStackIcon,
-  ShieldCheckIcon,
-  Squares2X2Icon,
 } from "@heroicons/react/24/outline";
 import type { ReactNode } from "react";
 import DeviceConfig from "./DeviceConfig/DeviceConfig";
@@ -28,6 +24,7 @@ import RoutedExtensionPanel from "@/features/Extensions/outlets/RoutedExtensionP
 import { useNavContributions } from "@/features/Extensions/outlets/useNavContributions";
 import { useOutletUser } from "@/features/Extensions/outlets/useOutletUser";
 import ExtensionOutlet from "@/features/Extensions/outlets/ExtensionOutlet";
+import { horizontalTabTextClassName } from "@/lib/utils";
 
 function Panel({ children }: { children: ReactNode }) {
   return <div className="rounded-lg border bg-white p-4">{children}</div>;
@@ -49,10 +46,10 @@ export default function DeviceDetail() {
 
   const menu = [
     { title: "Info", href: "", icon: InformationCircleIcon, end: true },
-    { title: "Device Config", href: "device-config", icon: Cog6ToothIcon },
-    { title: "Assets", href: "assets", icon: ServerStackIcon },
-    { title: "Applications", href: "applications", icon: Squares2X2Icon },
-    { title: "Remote Access", href: "remote-access", icon: ShieldCheckIcon },
+    { title: "Device Config", href: "device-config"},
+    { title: "Assets", href: "assets"},
+    { title: "Applications", href: "applications"},
+    { title: "Remote Access", href: "remote-access"},
     ...extensionTabs.map((t) => ({ title: t.label, href: t.to, icon: PuzzlePieceIcon })),
   ];
 
@@ -82,14 +79,13 @@ export default function DeviceDetail() {
             <NavLink
               key={item.href}
               to={item.href ? `${base}/${item.href}` : base}
-              end={item.end}
+              end={"end" in item ? item.end : undefined}
               className={({ isActive }) =>
-                `flex items-center gap-2 whitespace-nowrap rounded px-3 py-2 text-sm font-medium transition-colors ${
-                  isActive ? "bg-blue-100 text-blue-700" : "text-gray-700 hover:bg-gray-100"
+                `flex items-center gap-2 whitespace-nowrap rounded px-3 py-2 transition-colors ${horizontalTabTextClassName(isActive)} ${
+                  isActive ? "bg-blue-100" : "hover:bg-gray-100"
                 }`
               }
             >
-              <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
               {item.title}
             </NavLink>
           ))}
@@ -137,7 +133,7 @@ export default function DeviceDetail() {
             />
             <Route
               path="assets"
-              element={<DevicePanel title="Assets" description="Manage device data, endpoints and their services."><NetworkPage deviceId={deviceId ?? "no device ID in the path"} /></DevicePanel>}
+              element={<DevicePanel title="Assets" description="Manage devices, endpoints and their services."><NetworkPage deviceId={deviceId ?? "no device ID in the path"} /></DevicePanel>}
             />
             <Route path="remote-access/*" element={<RemoteAccess />} />
             <Route

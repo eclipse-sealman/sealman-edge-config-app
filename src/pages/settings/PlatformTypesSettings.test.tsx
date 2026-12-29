@@ -28,6 +28,8 @@ describe("asset type settings", () => {
     expect(tablist.parentElement?.firstElementChild).toBe(tablist);
     const tabs = within(tablist).getAllByRole("tab");
     expect(tabs.map((tab) => tab.textContent)).toEqual(["Device Types", "Endpoint Types", "Service Types"]);
+    expect(tabs[0]).toHaveClass("text-sm", "font-medium", "text-primary");
+    expect(tabs[1]).toHaveClass("text-sm", "font-medium", "text-foreground");
     await userEvent.click(tabs[1]);
     expect(screen.getByRole("heading", { name: "Endpoint Types" })).toBeInTheDocument();
     await userEvent.click(tabs[2]);
