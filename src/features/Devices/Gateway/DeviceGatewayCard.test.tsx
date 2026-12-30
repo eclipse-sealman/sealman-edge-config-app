@@ -86,6 +86,13 @@ describe("gateway metadata editing", () => {
     expect(within(screen.getByRole("region", { name: "Custom device fields" })).getByText("Custom note")).toBeInTheDocument();
   });
 
+  it("hides the empty custom fields section but keeps the add action available", () => {
+    fireEvent.click(screen.getByRole("button", { name: "Remove note" }));
+
+    expect(screen.queryByRole("region", { name: "Custom device fields" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add custom field" })).toBeInTheDocument();
+  });
+
   it("saves metadata without submitting a device type change", async () => {
     fireEvent.change(screen.getByDisplayValue("Saved name"), { target: { value: "Updated name" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
