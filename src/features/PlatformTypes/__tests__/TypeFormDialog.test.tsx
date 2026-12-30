@@ -1,16 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { act, render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import TypeFormDialog, { TypeRecord } from "../TypeFormDialog";
 import type { FieldDefinition } from "../FieldsEditor";
 import {
-  DEVICE_TYPE_PROTECTED_FIELD_KEYS,
   ENDPOINT_ROLE_OPTIONS,
-  ENDPOINT_TYPE_PROTECTED_FIELD_KEYS,
   ENDPOINT_TYPE_DEFAULT_FIELDS,
   ENDPOINT_TYPE_DEFAULT_MAPPING,
   SERVICE_ROLE_OPTIONS,
-  SERVICE_TYPE_PROTECTED_FIELD_KEYS,
   SERVICE_TYPE_DEFAULT_FIELDS,
   SERVICE_TYPE_DEFAULT_MAPPING,
 } from "../typeRoles";
@@ -44,80 +41,31 @@ describe("TypeFormDialog roles", () => {
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   });
 
-  it("keeps inherited fields and explains why their removal is disabled", async () => {
+  it("hides default fields and leaves custom field removal enabled", async () => {
     const onSubmit = vi.fn();
-    render(<TypeFormDialog isOpen onClose={() => {}} onSubmit={onSubmit} singularLabel="Device Type"
-      initial={{ type_id: "custom", label: "Custom", description: null, fields: { geoLocation: stringField("Geo Location") } }}
-      inheritedFieldKeys={["geoLocation"]} />);
-    const remove = screen.getByRole("button", { name: "Remove field" });
-    expect(remove).toHaveAttribute("aria-disabled", "true");
-    act(() => remove.focus());
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Inherited from Default");
-    await userEvent.click(remove);
-    expect(screen.getByDisplayValue("geoLocation")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(onSubmit).toHaveBeenCalledOnce();
-  });
-
-  it("confirms removing a Default field before saving", async () => {
-    const onSubmit = vi.fn().mockResolvedValue(undefined);
-    render(<TypeFormDialog isOpen onClose={() => {}} onSubmit={onSubmit} singularLabel="Device Type"
-      initial={{ type_id: "default", label: "Default", description: null, fields: { city: stringField("City") } }}
-      confirmDefaultFieldRemoval />);
-    await userEvent.click(screen.getByRole("button", { name: "Remove field" }));
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    let confirmation = screen.getByRole("alertdialog");
-    expect(confirmation).toHaveTextContent("City");
-    expect(confirmation).toHaveTextContent("affects all device types");
-    expect(onSubmit).not.toHaveBeenCalled();
-    await userEvent.click(within(confirmation).getByRole("button", { name: "Cancel" }));
-    expect(onSubmit).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    confirmation = screen.getByRole("alertdialog");
-    await userEvent.click(within(confirmation).getByRole("button", { name: "Remove and save" }));
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ fields: { city: null } }));
-  });
-
-  it.each([
-    ["Device Type", "city", DEVICE_TYPE_PROTECTED_FIELD_KEYS],
-    ["Endpoint Type", "ip", ENDPOINT_TYPE_PROTECTED_FIELD_KEYS],
-    ["Service Type", "port", SERVICE_TYPE_PROTECTED_FIELD_KEYS],
-  ])("hides removal for protected %s fields but keeps custom fields removable", (singularLabel: string, protectedKey: string, protectedKeys: string[]) => {
     render(
       <TypeFormDialog
         isOpen
         onClose={() => {}}
-        onSubmit={vi.fn()}
-        singularLabel={singularLabel}
+        onSubmit={onSubmit}
+        singularLabel="Device Type"
         initial={{
-          type_id: "type",
-          label: "Type",
+          type_id: "custom",
+          label: "Custom",
           description: null,
-          fields: { [protectedKey]: stringField(protectedKey), custom: stringField("Custom") },
+          fields: { geoLocation: stringField("Geo Location"), serial: stringField("Serial") },
         }}
-        protectedFieldKeys={protectedKeys}
+        defaultFields={{ geoLocation: stringField("Geo Location") }}
       />,
     );
-
-    const [protectedKeyInput, customKeyInput] = screen.getAllByPlaceholderText("field_key");
-    expect(protectedKeyInput).toHaveValue(protectedKey);
-    expect(protectedKeyInput).toHaveAttribute("readonly");
-    expect(customKeyInput).toHaveValue("custom");
-    expect(customKeyInput).not.toHaveAttribute("readonly");
-    expect(screen.getAllByRole("button", { name: "Remove field" })).toHaveLength(1);
-  });
-
-  it("also confirms renaming a Default field", async () => {
-    const onSubmit = vi.fn();
-    render(<TypeFormDialog isOpen onClose={() => {}} onSubmit={onSubmit} singularLabel="Device Type"
-      initial={{ type_id: "default", label: "Default", description: null, fields: { city: stringField("City") } }}
-      confirmDefaultFieldRemoval />);
-    const key = screen.getByDisplayValue("city");
-    await userEvent.clear(key);
-    await userEvent.type(key, "town");
+    expect(screen.getByDisplayValue("geoLocation")).toHaveAttribute("readonly");
+    const remove = screen.getAllByRole("button", { name: "Remove field" });
+    expect(remove).toHaveLength(1);
+    expect(remove[0]).toBeEnabled();
+    await userEvent.click(remove[0]);
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(screen.getByRole("alertdialog")).toHaveTextContent("City");
-    expect(onSubmit).not.toHaveBeenCalled();
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ fields: expect.objectContaining({ serial: null }) }));
+    expect(onSubmit.mock.calls[0][0].fields.geoLocation).not.toBeNull();
   });
   it("pre-fills ip and name with their roles on create", () => {
     renderEndpointCreate();
@@ -135,14 +83,9 @@ describe("TypeFormDialog roles", () => {
     expect(result.fields.name).toMatchObject({ type: "string", required: false });
   });
 
-  it("drops a removed pre-filled field from fields and mapping", async () => {
-    const onSubmit = renderEndpointCreate();
-    await userEvent.type(screen.getByPlaceholderText("Human readable name"), "PLC");
-    await userEvent.click(screen.getAllByRole("button", { name: "Remove field" })[0]);
-    await userEvent.click(screen.getByRole("button", { name: "Add endpoint type" }));
-    const result = onSubmit.mock.calls[0][0];
-    expect(result.fields).not.toHaveProperty("ip");
-    expect(result.mapping).toEqual({ name: "name" });
+  it("does not offer removal for pre-filled endpoint fields", () => {
+    renderEndpointCreate();
+    expect(screen.queryByRole("button", { name: "Remove field" })).not.toBeInTheDocument();
   });
 
   it("pre-fills a service type with an optional 0-65535 port field and the port role", async () => {

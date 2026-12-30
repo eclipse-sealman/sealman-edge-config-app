@@ -36,8 +36,6 @@ export interface TypesManagerProps {
   /** Type ID that can't be deleted (its delete button is hidden entirely) - used for the
    * "default" device type, which the backend also rejects deleting. */
   protectedTypeId?: string;
-  /** Existing field keys users must not delete or rename in this type category. */
-  protectedFieldKeys?: string[];
   /**
    * When set, deleting a type is a cascading delete that also removes every instance of it
    * (e.g. every endpoint of an endpoint type) - `instancesLabel` is the singular noun for one
@@ -99,7 +97,6 @@ export default function TypesManager({
   supportsListVisibility,
   supportsListFields,
   protectedTypeId,
-  protectedFieldKeys,
   cascadeDelete,
   onCreate,
   onUpdate,
@@ -273,9 +270,6 @@ export default function TypesManager({
         roleOptions={roleOptions}
         supportsListVisibility={supportsListVisibility}
         supportsListFields={supportsListFields}
-        protectedFieldKeys={protectedFieldKeys}
-        inheritedFieldKeys={protectedTypeId && dialogState.editing?.type_id !== protectedTypeId ? Object.keys(defaultFields ?? {}) : []}
-        confirmDefaultFieldRemoval={Boolean(protectedTypeId && dialogState.editing?.type_id === protectedTypeId)}
       />
 
       <SimpleDialog
