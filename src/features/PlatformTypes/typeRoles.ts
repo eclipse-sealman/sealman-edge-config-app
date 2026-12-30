@@ -15,10 +15,6 @@ export const ENDPOINT_ROLE_OPTIONS: RoleOption[] = [
 
 export const SERVICE_ROLE_OPTIONS: RoleOption[] = [{ value: "port", label: "Port", fieldType: "integer" }];
 
-export const DEVICE_TYPE_PROTECTED_FIELD_KEYS = ["city", "countryCode", "description", "geoLocation"];
-export const ENDPOINT_TYPE_PROTECTED_FIELD_KEYS = ["ip", "name"];
-export const SERVICE_TYPE_PROTECTED_FIELD_KEYS = ["port"];
-
 // UI defaults for a new type (the API adds no fields). None are required.
 export const ENDPOINT_TYPE_DEFAULT_FIELDS: Record<string, FieldDefinition> = {
   ip: { type: "string", label: "IP Address", required: false, ui: "input", default: null, changeable: true, show_in_list: false },
