@@ -21,13 +21,10 @@ import { useDeleteServiceType } from "@/generated/edge-administration/hooks/serv
 import { listRegisteredBrowsers } from "@/lib/browserRegistry";
 import { horizontalTabTextClassName } from "@/lib/utils";
 import {
-  DEVICE_TYPE_PROTECTED_FIELD_KEYS,
   ENDPOINT_ROLE_OPTIONS,
-  ENDPOINT_TYPE_PROTECTED_FIELD_KEYS,
   ENDPOINT_TYPE_DEFAULT_FIELDS,
   ENDPOINT_TYPE_DEFAULT_MAPPING,
   SERVICE_ROLE_OPTIONS,
-  SERVICE_TYPE_PROTECTED_FIELD_KEYS,
   SERVICE_TYPE_DEFAULT_FIELDS,
   SERVICE_TYPE_DEFAULT_MAPPING,
 } from "@/features/PlatformTypes/typeRoles";
@@ -82,7 +79,6 @@ export default function PlatformTypesSettings() {
           isLoading={deviceTypesQuery.isLoading}
           canEdit={canEdit}
           defaultFields={defaultDeviceTypeFields}
-          protectedFieldKeys={DEVICE_TYPE_PROTECTED_FIELD_KEYS}
           supportsListVisibility
           protectedTypeId="default"
           onCreate={async (body) => {
@@ -111,7 +107,6 @@ export default function PlatformTypesSettings() {
           canEdit={canEdit}
           defaultFields={ENDPOINT_TYPE_DEFAULT_FIELDS}
           defaultMapping={ENDPOINT_TYPE_DEFAULT_MAPPING}
-          protectedFieldKeys={ENDPOINT_TYPE_PROTECTED_FIELD_KEYS}
           roleOptions={ENDPOINT_ROLE_OPTIONS}
           supportsListVisibility
           supportsListFields
@@ -144,7 +139,6 @@ export default function PlatformTypesSettings() {
           browserKindOptions={[...listRegisteredBrowsers(), { value: "ftp", label: "WebFTP (extension)" }]}
           defaultFields={SERVICE_TYPE_DEFAULT_FIELDS}
           defaultMapping={SERVICE_TYPE_DEFAULT_MAPPING}
-          protectedFieldKeys={SERVICE_TYPE_PROTECTED_FIELD_KEYS}
           roleOptions={SERVICE_ROLE_OPTIONS}
           cascadeDelete={{ instancesLabel: "service" }}
           onCreate={async (body) => {

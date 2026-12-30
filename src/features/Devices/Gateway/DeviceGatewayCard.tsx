@@ -218,29 +218,27 @@ export default function DeviceGatewayCard({ deviceId, highlighted = false, onHig
                 />
               ))}
             </dl>
-            {(editing || customRows.length > 0) && (
+            {customRows.length > 0 && (
               <section aria-label="Custom device fields" className="mt-4 border-t border-slate-100 pt-3">
                 <h3 className="text-sm font-semibold">Custom fields</h3>
-                {customRows.length > 0 && (
-                  <dl className="mt-3 grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
-                    {customRows.map((row) => (
-                      <InlineMetadataField
-                        key={row.key}
-                        label={row.label}
-                        value={row.value}
-                        definition={row.definition}
-                        editing={editing}
-                        fieldKey={row.key}
-                        fileOwner={{ kind: "device", id: deviceId }}
-                        onChange={(value) => setValue(row.key, value)}
-                        onDelete={() => removeCustomField(row.key)}
-                      />
-                    ))}
-                  </dl>
-                )}
-                {editing && <InlineCustomFieldAdder existingKeys={Object.keys(merged)} onAdd={setValue} />}
+                <dl className="mt-3 grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+                  {customRows.map((row) => (
+                    <InlineMetadataField
+                      key={row.key}
+                      label={row.label}
+                      value={row.value}
+                      definition={row.definition}
+                      editing={editing}
+                      fieldKey={row.key}
+                      fileOwner={{ kind: "device", id: deviceId }}
+                      onChange={(value) => setValue(row.key, value)}
+                      onDelete={() => removeCustomField(row.key)}
+                    />
+                  ))}
+                </dl>
               </section>
             )}
+            {editing && <InlineCustomFieldAdder existingKeys={Object.keys(merged)} onAdd={setValue} />}
           </div>
         )}
       </div>
