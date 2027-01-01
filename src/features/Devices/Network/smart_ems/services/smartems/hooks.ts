@@ -10,8 +10,8 @@ import {
 import { AxiosError } from "axios";
 import { useCallback, useEffect, useMemo } from "react";
 
-export const DEVICE_TYPE_EDGE_GATEWAY_WITH_VPN_CONTAINER_CLIENT = import.meta.env.VITE_EDGE_GATEWAY_WITH_VPN_CONTAINER_DEVICE_TYPE ?? "10";
-export const DEVICE_TYPE_VPN_CONTAINER_CLIENT = import.meta.env.VITE_VPN_CONTAINER_DEVICE_TYPE ?? "8";
+export const DEVICE_TYPE_EDGE_GATEWAY_WITH_VPN_CONTAINER_CLIENT = import.meta.env.VITE_EDGE_GATEWAY_WITH_VPN_CONTAINER_DEVICE_TYPE || "10";
+export const DEVICE_TYPE_VPN_CONTAINER_CLIENT = import.meta.env.VITE_VPN_CONTAINER_DEVICE_TYPE || "8";
 export interface UserCertificate {
   useableCertificates: {
     certificate?: {
